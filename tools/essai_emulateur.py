@@ -77,7 +77,7 @@ def parcours():
 
     toucher(r"^Settings$")
     trouver(r"^Language$")
-    toucher(r"^English$")
+    toucher(r"^Language, English$")
     toucher(r"^Français$")
     trouver(r"^Langue$")
     capture("02-reglages")
