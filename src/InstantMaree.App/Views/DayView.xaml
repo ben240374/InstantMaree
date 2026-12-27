@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:TabView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:views="clr-namespace:InstantMaree.App.Views"
+               x:Class="InstantMaree.App.Views.DayView">
+    <ScrollView>
+        <VerticalStackLayout Spacing="10" Padding="12,10" MaximumWidthRequest="820">
+
+            <Grid ColumnDefinitions="48,*,48" ColumnSpacing="8">
+                <Button x:Name="Previous" Text="‹" FontSize="22" Padding="0" Style="{StaticResource SecondaryButton}"
+                        Clicked="OnPrevious" SemanticProperties.Description="{DynamicResource L_PreviousDay}" />
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnToday" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Label x:Name="DateLabel" Style="{StaticResource PageTitle}" FontSize="18" HorizontalTextAlignment="Center" />
+                    <Label x:Name="PortLabel" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+                <Button x:Name="Next" Grid.Column="2" Text="›" FontSize="22" Padding="0" Style="{StaticResource SecondaryButton}"
+                        Clicked="OnNext" SemanticProperties.Description="{DynamicResource L_NextDay}" />
+            </Grid>
+
+            <Border x:Name="CurveCard" Style="{StaticResource Card}" Padding="0">
+                <GraphicsView x:Name="Curve" HeightRequest="240" />
+            </Border>
+
+            <Label x:Name="Empty" Text="{DynamicResource L_NoTides}" HorizontalTextAlignment="Center" Margin="0,30" IsVisible="False" />
+
+            <VerticalStackLayout x:Name="Rows" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="views:DayRow">
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="30,*,Auto" RowDefinitions="Auto,Auto">
+                                <Label Grid.RowSpan="2" Text="{Binding Arrow}" TextColor="{Binding Color}" FontSize="17" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Name}" FontFamily="SemiBold" FontSize="16" />
+                                <Label Grid.Column="1" Grid.Row="1" Text="{Binding Detail}" Style="{StaticResource Caption}" FontSize="13" />
+                                <Label Grid.Column="2" Grid.RowSpan="2" Text="{Binding Hour}" TextColor="{Binding Color}" FontFamily="Bold" FontSize="24" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{DynamicResource L_Disclaimer}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" Margin="6,2" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:TabView>

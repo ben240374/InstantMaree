@@ -34,6 +34,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Déclenché quand le cadran doit être redessiné.</summary>
     public event EventHandler? DialChanged;
 
+    /// <summary>Déclenché quand le port, ses marées ou la langue changent.</summary>
+    public event EventHandler? DataChanged;
+
+    /// <summary>Marées connues du port affiché, triées par heure.</summary>
+    public IReadOnlyList<TideEvent> Events => _events;
+
+    /// <summary>Date du jour au port.</summary>
+    public DateOnly Today => Port.LocalDate(DateTimeOffset.UtcNow);
+
     public ICommand ToggleFavoriteCommand { get; }
 
     public TidePort Port { get; private set; }
@@ -120,6 +129,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         _loadedAt = DateTimeOffset.UtcNow;
         Tick();
+        DataChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Appelé régulièrement : avance l'aiguille et relit les marées quand il le faut.</summary>
@@ -175,6 +185,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 new Command(() => SelectPort(port)))),
         ];
         Tick();
+        DataChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>« 4 h 18 » ou « 18 min », arrondi à la minute supérieure pour ne jamais afficher 0 trop tôt.</summary>

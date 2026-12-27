@@ -6,6 +6,10 @@ La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 - **L'aiguille** descend à droite et remonte à gauche. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes.
 - **Le niveau de la mer** monte et descend dans le cadran.
 - Coefficient de marée pour les ports français.
+- **Marées du jour**, avec la courbe de la journée, par simple balayage vers la gauche.
+- **Calendrier à 30 jours**, imprimable sur une page A4 (ou en PDF).
+- **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases.
+- **Carte** du port, avec ouverture dans Google Maps et itinéraire.
 - Ports favoris, affichage téléphone et tablette, portrait et paysage.
 - Français, anglais, allemand, néerlandais, espagnol, italien.
 
@@ -53,6 +57,9 @@ L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les 
 
 - Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie ».
 - France : données de marée fournies par [api-maree.fr](https://api-maree.fr/) sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations REFMAR (Shom et producteurs partenaires, Licence Ouverte 2.0) : [RONIM](https://doi.org/10.17183/REFMAR#RONIM), [partenaires](https://doi.org/10.17183/REFMAR#PARTENAIRES). Hauteurs arrondies à l'affichage.
+- Lune et Soleil : [Astronomy Engine](https://github.com/cosinekitty/astronomy) de Don Cross, licence MIT.
+- Image de la Lune, d'après le [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) : NASA's Scientific Visualization Studio.
+- Carte : © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, affichée avec [Leaflet](https://leafletjs.com) (BSD-2-Clause).
 - Police Montserrat, licence [SIL OFL](docs/OFL-Montserrat.txt).
 
 ## Licence

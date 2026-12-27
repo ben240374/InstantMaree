@@ -55,6 +55,46 @@ public static class Localizer
             "Previsioni indicative, senza l'effetto di vento e pressione. Non usare per la navigazione.",
         ],
 
+        ["TabClock"] = ["Horloge", "Clock", "Uhr", "Klok", "Reloj", "Orologio"],
+        ["TabDay"] = ["Jour", "Day", "Tag", "Dag", "Día", "Giorno"],
+        ["TabMonth"] = ["30 jours", "30 days", "30 Tage", "30 dagen", "30 días", "30 giorni"],
+        ["TabMoon"] = ["Lune", "Moon", "Mond", "Maan", "Luna", "Luna"],
+        ["TabMap"] = ["Carte", "Map", "Karte", "Kaart", "Mapa", "Mappa"],
+        ["Today"] = ["Aujourd'hui", "Today", "Heute", "Vandaag", "Hoy", "Oggi"],
+        ["PreviousDay"] = ["Jour précédent", "Previous day", "Vorheriger Tag", "Vorige dag", "Día anterior", "Giorno precedente"],
+        ["NextDay"] = ["Jour suivant", "Next day", "Nächster Tag", "Volgende dag", "Día siguiente", "Giorno successivo"],
+        ["HighName"] = ["Marée haute", "High tide", "Hochwasser", "Hoogwater", "Pleamar", "Alta marea"],
+        ["LowName"] = ["Marée basse", "Low tide", "Niedrigwasser", "Laagwater", "Bajamar", "Bassa marea"],
+        ["NoTides"] = ["Pas de marées disponibles pour cette date.", "No tides available for this date.", "Keine Gezeiten für dieses Datum verfügbar.", "Geen getijden beschikbaar voor deze datum.", "No hay mareas disponibles para esta fecha.", "Nessuna marea disponibile per questa data."],
+        ["CalendarTitle"] = ["Calendrier des marées", "Tide calendar", "Gezeitenkalender", "Getijdenkalender", "Calendario de mareas", "Calendario delle maree"],
+        ["Print"] = ["Imprimer", "Print", "Drucken", "Afdrukken", "Imprimir", "Stampa"],
+        ["PrintFailed"] = ["L'impression n'est pas disponible sur cet appareil.", "Printing is not available on this device.", "Drucken ist auf diesem Gerät nicht verfügbar.", "Afdrukken is niet beschikbaar op dit toestel.", "La impresión no está disponible en este dispositivo.", "La stampa non è disponibile su questo dispositivo."],
+        ["Date"] = ["Date", "Date", "Datum", "Datum", "Fecha", "Data"],
+        ["Moonrise"] = ["Lever de la Lune", "Moonrise", "Mondaufgang", "Maansopkomst", "Salida de la Luna", "Sorgere della Luna"],
+        ["Moonset"] = ["Coucher de la Lune", "Moonset", "Monduntergang", "Maansondergang", "Puesta de la Luna", "Tramonto della Luna"],
+        ["Sunrise"] = ["Lever du Soleil", "Sunrise", "Sonnenaufgang", "Zonsopkomst", "Salida del Sol", "Alba"],
+        ["Sunset"] = ["Coucher du Soleil", "Sunset", "Sonnenuntergang", "Zonsondergang", "Puesta del Sol", "Tramonto"],
+        ["NextPhases"] = ["Prochaines phases", "Next phases", "Nächste Phasen", "Volgende fasen", "Próximas fases", "Prossime fasi"],
+        ["NewMoon"] = ["Nouvelle lune", "New moon", "Neumond", "Nieuwe maan", "Luna nueva", "Luna nuova"],
+        ["WaxingCrescent"] = ["Premier croissant", "Waxing crescent", "Zunehmende Sichel", "Wassende sikkel", "Luna creciente", "Luna crescente"],
+        ["FirstQuarter"] = ["Premier quartier", "First quarter", "Erstes Viertel", "Eerste kwartier", "Cuarto creciente", "Primo quarto"],
+        ["WaxingGibbous"] = ["Gibbeuse croissante", "Waxing gibbous", "Zunehmender Mond", "Wassende maan", "Gibosa creciente", "Gibbosa crescente"],
+        ["FullMoon"] = ["Pleine lune", "Full moon", "Vollmond", "Volle maan", "Luna llena", "Luna piena"],
+        ["WaningGibbous"] = ["Gibbeuse décroissante", "Waning gibbous", "Abnehmender Mond", "Afnemende maan", "Gibosa menguante", "Gibbosa calante"],
+        ["LastQuarter"] = ["Dernier quartier", "Last quarter", "Letztes Viertel", "Laatste kwartier", "Cuarto menguante", "Ultimo quarto"],
+        ["WaningCrescent"] = ["Dernier croissant", "Waning crescent", "Abnehmende Sichel", "Afnemende sikkel", "Luna menguante", "Luna calante"],
+        ["OpenGoogle"] = ["Ouvrir dans Google Maps", "Open in Google Maps", "In Google Maps öffnen", "Openen in Google Maps", "Abrir en Google Maps", "Apri in Google Maps"],
+        ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
+        ["SourceOther"] =
+        [
+            "Lune et Soleil : calculés sur l'appareil avec Astronomy Engine (Don Cross, MIT). Image de la Lune : NASA's Scientific Visualization Studio. Carte : © OpenStreetMap contributors, affichée avec Leaflet.",
+            "Moon and Sun: computed on the device with Astronomy Engine (Don Cross, MIT). Moon image: NASA's Scientific Visualization Studio. Map: © OpenStreetMap contributors, displayed with Leaflet.",
+            "Mond und Sonne: auf dem Gerät berechnet mit Astronomy Engine (Don Cross, MIT). Mondbild: NASA's Scientific Visualization Studio. Karte: © OpenStreetMap contributors, dargestellt mit Leaflet.",
+            "Maan en zon: berekend op het toestel met Astronomy Engine (Don Cross, MIT). Maanbeeld: NASA's Scientific Visualization Studio. Kaart: © OpenStreetMap contributors, weergegeven met Leaflet.",
+            "Luna y Sol: calculados en el dispositivo con Astronomy Engine (Don Cross, MIT). Imagen de la Luna: NASA's Scientific Visualization Studio. Mapa: © OpenStreetMap contributors, mostrado con Leaflet.",
+            "Luna e Sole: calcolati sul dispositivo con Astronomy Engine (Don Cross, MIT). Immagine della Luna: NASA's Scientific Visualization Studio. Mappa: © OpenStreetMap contributors, visualizzata con Leaflet.",
+        ],
+
         ["Language"] = ["Langue", "Language", "Sprache", "Taal", "Idioma", "Lingua"],
         ["FranceData"] = ["Marées françaises", "French tides", "Französische Gezeiten", "Franse getijden", "Mareas francesas", "Maree francesi"],
         ["KeyHelp"] =
@@ -140,6 +180,13 @@ public static class Localizer
     }
 
     public static string CountryName(TideCountry country) => Get(country == TideCountry.Belgium ? "Belgium" : "France");
+
+    /// <summary>« Dimanche 27 décembre », avec la majuscule de début de ligne.</summary>
+    public static string LongDate(DateOnly date)
+    {
+        var text = date.ToString("dddd d MMMM", Culture);
+        return char.ToUpper(text[0], Culture) + text[1..];
+    }
 
     public static void Select(AppLanguage language)
     {

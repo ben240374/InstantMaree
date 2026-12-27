@@ -14,11 +14,14 @@ public enum TideCountry
 }
 
 /// <param name="Id">Identifiant unique ; pour la France, c'est celui d'api-maree.fr.</param>
-public sealed record TidePort(string Id, string Name, TideCountry Country)
+public sealed record TidePort(string Id, string Name, TideCountry Country, double Latitude, double Longitude)
 {
     /// <summary>Les tables belges sont publiées au décimètre, l'API française au millimètre.</summary>
     public int HeightDecimals => Country == TideCountry.Belgium ? 1 : 2;
 
     public TimeZoneInfo TimeZone => TimeZoneInfo.FindSystemTimeZoneById(
         Country == TideCountry.Belgium ? "Europe/Brussels" : "Europe/Paris");
+
+    /// <summary>Date du jour au port.</summary>
+    public DateOnly LocalDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, TimeZone).DateTime);
 }

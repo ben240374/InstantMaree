@@ -33,7 +33,7 @@ public sealed class DialDrawable : IDrawable
         }
     }
 
-    private static void Draw(ICanvas canvas, DialShape shape)
+    internal static void Draw(ICanvas canvas, DialShape shape)
     {
         switch (shape)
         {
@@ -108,5 +108,21 @@ public sealed class DialDrawable : IDrawable
         stops.Add(new(1, Color.FromArgb(bottom)));
 
         return new LinearGradientPaint([.. stops], new Point(0, 0), new Point(diagonal ? 1 : 0, 1));
+    }
+}
+
+/// <summary>Trace une scène fabriquée à la demande pour la taille du moment.</summary>
+public sealed class SceneDrawable(Func<double, double, IEnumerable<DialShape>> build) : IDrawable
+{
+    public void Draw(ICanvas canvas, RectF area)
+    {
+        canvas.Antialias = true;
+
+        foreach (var shape in build(area.Width, area.Height))
+        {
+            canvas.SaveState();
+            DialDrawable.Draw(canvas, shape);
+            canvas.RestoreState();
+        }
     }
 }

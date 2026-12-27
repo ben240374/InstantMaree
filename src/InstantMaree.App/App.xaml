@@ -39,6 +39,13 @@
             <Setter Property="TextColor" Value="{StaticResource Aqua}" />
         </Style>
 
+        <Style x:Key="PageTitle" TargetType="Label">
+            <Setter Property="FontFamily" Value="Bold" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="LineBreakMode" Value="TailTruncation" />
+        </Style>
+
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="BackgroundColor" Value="{StaticResource CardColor}" />
             <Setter Property="StrokeThickness" Value="0" />

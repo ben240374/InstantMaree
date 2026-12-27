@@ -72,6 +72,7 @@
                     <Label Text="{DynamicResource L_Sources}" Style="{StaticResource Heading}" />
                     <Label Text="{DynamicResource L_SourceBelgium}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_SourceFrance}" Style="{StaticResource Caption}" />
+                    <Label Text="{DynamicResource L_SourceOther}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_Method}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_Disclaimer}" Style="{StaticResource Caption}" TextColor="{StaticResource Accent}" />
                 </VerticalStackLayout>

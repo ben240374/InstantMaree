@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:TabView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:views="clr-namespace:InstantMaree.App.Views"
+               x:Class="InstantMaree.App.Views.MapView">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" Padding="12,10">
+        <VerticalStackLayout>
+            <Label x:Name="PortLabel" Style="{StaticResource PageTitle}" />
+            <Label x:Name="PositionLabel" Style="{StaticResource Caption}" FontSize="13" />
+        </VerticalStackLayout>
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+            <WebView x:Name="Map" Navigating="OnNavigating" BackgroundColor="{StaticResource CardColor}" />
+        </Border>
+        <Grid Grid.Row="2" ColumnDefinitions="3*,2*" ColumnSpacing="10">
+            <Button Text="{DynamicResource L_OpenGoogle}" Clicked="OnGoogle" Padding="6,0" />
+            <Button Grid.Column="1" Text="{DynamicResource L_Directions}" Clicked="OnDirections" Padding="6,0" Style="{StaticResource SecondaryButton}" />
+        </Grid>
+    </Grid>
+</views:TabView>

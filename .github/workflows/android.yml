@@ -119,4 +119,4 @@ jobs:
           mkdir -p captures
           gh release create "$tag" InstantMaree.apk captures/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Instant Marée $version (essai ${{ github.run_number }})" \
-            --notes "Version d'essai. Parcours sur l'appareil virtuel : $RESULTAT."
+            --notes "Version d'essai. Désinstaller d'abord un essai précédent. Parcours sur l'appareil virtuel : $RESULTAT."

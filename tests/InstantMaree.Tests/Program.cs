@@ -218,6 +218,84 @@ await Test("Cadran : tout reste dans la surface, à toutes les tailles", () =>
     Equal(0, DialScene.Build(null, 300, 300, bessin.TimeZone, 2, labels).OfType<DialText>().Count());
 });
 
+await Test("Lune et Soleil : valeurs de référence de Rimouski, 20 septembre 2026", () =>
+{
+    var zone = TimeZoneInfo.FindSystemTimeZoneById("America/Toronto");
+    var sky = Sky.At(Utc("2026-09-20T16:00"), 48.45, -68.52, zone);
+    Equal(MoonPhaseName.WaxingGibbous, sky.Phase);
+    True(sky.Illumination is > 0.62 and < 0.72, $"éclairage {sky.Illumination:P1}");
+    Close("16:11", sky.Moonrise, zone);
+    Equal(null, sky.Moonset);
+    Close("06:17", sky.Sunrise, zone);
+    Close("18:35", sky.Sunset, zone);
+    Equal("FullMoon 09-26, LastQuarter 10-03, NewMoon 10-10, FirstQuarter 10-18", string.Join(", ",
+        sky.NextQuarters.Select(q => $"{q.Phase} {TimeZoneInfo.ConvertTime(q.Time, zone):MM-dd}")));
+});
+
+await Test("Lune : le jour d'une phase principale porte son nom", () =>
+{
+    foreach (var quarter in Sky.Quarters(Utc("2026-12-01T00:00"), Utc("2027-12-31T00:00")))
+    {
+        var day = Sky.At(quarter.Time, 51.23, 2.93, PortCatalog.Default.TimeZone);
+        Equal(quarter.Phase, day.Phase);
+        var expected = quarter.Phase switch { MoonPhaseName.NewMoon => 0, MoonPhaseName.FullMoon => 1, _ => 0.5 };
+        Near(expected, day.Illumination, 0.01);
+    }
+});
+
+await Test("Calendrier belge : 30 jours, 3 ou 4 marées par jour, aucune perdue ni doublée", () =>
+{
+    var port = PortCatalog.Default;
+    var table = BelgianTides.For(port);
+
+    for (var first = new DateOnly(2026, 12, 27); first < new DateOnly(2027, 11, 30); first = first.AddDays(11))
+    {
+        var days = TideDays.Calendar(table, first, port);
+        Equal(30, days.Count);
+        True(days.All(d => d.Events.Count is 3 or 4), $"{first}");
+        var all = days.SelectMany(d => d.Events).ToList();
+        var zone = port.TimeZone;
+        Equal(table.Count(e => e.Time >= TideDays.Midnight(first, zone) && e.Time < TideDays.Midnight(first.AddDays(30), zone)), all.Count);
+        True(days.Count(d => d.Quarter is not null) is >= 3 and <= 5);
+    }
+
+    Equal(12, TideDays.Calendar(table, new DateOnly(2027, 12, 20), port).Count);
+    Equal(0, TideDays.Calendar(table, new DateOnly(2028, 1, 5), port).Count);
+});
+
+await Test("Marées du jour : mêmes valeurs que l'API à l'heure de Paris", () =>
+{
+    var day = TideDays.On(events, new DateOnly(2026, 12, 27), bessin.TimeZone);
+    Equal("00:15 06:58 12:24 19:23", string.Join(' ', day.Select(e => DialScene.LocalHour(e.Time, bessin.TimeZone))));
+    Near(7.22, TideDays.HeightAt(events, Utc("2026-12-27T11:24"))!.Value);
+    Equal(null, TideDays.HeightAt(events, Utc("2027-02-01T00:00")));
+});
+
+await Test("Courbe du jour : dans la surface, y compris les jours de changement d'heure", () =>
+{
+    var port = PortCatalog.Default;
+
+    foreach (var date in new[] { new DateOnly(2026, 12, 27), new DateOnly(2027, 3, 28), new DateOnly(2027, 10, 31), new DateOnly(2027, 12, 31) })
+    {
+        var shapes = DayScene.Build(BelgianTides.For(port), date, TideDays.Midnight(date, port.TimeZone).AddHours(9), 340, 230, port, french);
+        True(shapes.OfType<DialText>().Count() >= 5 + 6, $"{date}");
+        True(shapes.OfType<DialText>().All(t => t.X is >= 0 and <= 340 && t.Y is >= 10 and <= 230), $"{date}");
+    }
+
+    Equal(0, DayScene.Build([], new DateOnly(2027, 1, 1), Utc("2027-01-01T10:00"), 340, 230, port, french).Count);
+});
+
+await Test("Calendrier imprimé : 30 lignes et textes protégés", () =>
+{
+    var port = PortCatalog.Default with { Name = "A<b>&" };
+    var html = Printed(port, TideDays.Calendar(BelgianTides.For(PortCatalog.Default), new DateOnly(2026, 12, 27), port));
+    Equal(31, html.Split("<tr").Length - 1);
+    True(html.Contains("A&lt;b&gt;&amp;") && !html.Contains("A<b>"));
+});
+
+await Test("Ports : coordonnées toutes situées sur les côtes belges et françaises", () =>
+    True(PortCatalog.All.All(p => p.Latitude is > 43 and < 52 && p.Longitude is > -5.2 and < 3.5)));
+
 Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
 return failures == 0 ? 0 : 1;
 
@@ -240,6 +318,15 @@ async Task Test(string name, Delegate body)
         Console.WriteLine($"  ÉCHEC  {name}\n         {(exception.InnerException ?? exception).Message}");
     }
 }
+
+static void Close(string expected, DateTimeOffset? actual, TimeZoneInfo zone)
+{
+    var found = TimeZoneInfo.ConvertTime(actual ?? throw new Exception($"attendu {expected}, obtenu rien"), zone).TimeOfDay;
+    True((found - TimeSpan.Parse(expected, CultureInfo.InvariantCulture)).Duration() <= TimeSpan.FromMinutes(2), $"attendu {expected}, obtenu {found}");
+}
+
+string Printed(TidePort port, IReadOnlyList<TideDay> days) => CalendarHtml.Build(port, days, new CalendarLabels(
+    "Calendrier des marées", "Date", "marée haute", "marée basse", "Coef.", "Lune", phase => phase.ToString(), "Source", "Avertissement", french));
 
 static void Equal<T>(T expected, T actual)
 {
@@ -284,6 +371,15 @@ void RenderSamples(string folder)
     var de = new DialLabels("HOCHWASSER", "NIEDRIGWASSER", "Koeff.", CultureInfo.GetCultureInfo("de-DE"));
     Save("bessin-fr", DialScene.Build(TideClock.At(events, now), 1000, 1000, bessin.TimeZone, 2, labels));
     Save("oostende-de", DialScene.Build(TideClock.At(BelgianTides.For(ostend), Utc("2027-03-20T09:00")), 1000, 1000, ostend.TimeZone, 1, de));
+    Save("jour", DayScene.Build(BelgianTides.For(ostend), new DateOnly(2026, 12, 28), Utc("2026-12-28T09:30"), 1000, 600, ostend, french));
+
+    foreach (var angle in new[] { 40.0, 112, 178, 230, 300 })
+    {
+        Save($"lune-{angle}", [new DialDisc(500, 500, 400, "#D8D0C4", null, "#D8D0C4"), .. MoonScene.Shadow(angle, 500, 500, 400)]);
+    }
+
+    Save("phases", [.. MoonScene.Stars(1000, 1000), .. Enumerable.Range(0, 8).SelectMany(i => MoonScene.Icon((MoonPhaseName)i, 100 + 115 * i, 500, 45))]);
+    File.WriteAllText(Path.Combine(folder, "calendrier.html"), Printed(ostend, TideDays.Calendar(BelgianTides.For(ostend), new DateOnly(2026, 12, 27), ostend)));
     Save("vide", DialScene.Build(null, 1000, 1000, bessin.TimeZone, 2, labels));
 
     void Save(string name, IReadOnlyList<DialShape> shapes) => File.WriteAllText(Path.Combine(folder, name + ".svg"), ToSvg(shapes, 1000));

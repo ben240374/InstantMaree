@@ -5,11 +5,22 @@ namespace InstantMaree.App.Views;
 
 public partial class MainPage : ContentPage
 {
+    private const int ClockTab = 0;
+    private const int DayTab = 1;
+    private const int MonthTab = 2;
+    private const int MoonTab = 3;
+    private const int MapTab = 4;
+
     private readonly MainViewModel _viewModel;
     private readonly IServiceProvider _services;
     private readonly DialDrawable _drawable = new();
     private readonly IDispatcherTimer _timer;
     private (double Width, double Height) _arranged;
+    private readonly View[] _tabs;
+    private readonly TabView?[] _screens = new TabView?[5];
+    private int _current;
+    private int _minute = -1;
+    private DateOnly _today;
     private bool _opening;
 
     public MainPage(MainViewModel viewModel, IServiceProvider services)
@@ -23,7 +34,12 @@ public partial class MainPage : ContentPage
         // L'aiguille avance d'un demi-degré par minute : cinq secondes suffisent largement.
         _timer = Dispatcher.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(5);
-        _timer.Tick += (_, _) => _viewModel.Tick();
+        _timer.Tick += (_, _) => OnTimer();
+
+        _tabs = [TabClock, TabDay, TabMonth, TabMoon, TabMap];
+        _viewModel.DataChanged += (_, _) => _screens[_current]?.Reload();
+        Swipe.Detected += OnSwipe;
+        ShowTabs();
     }
 
     public void Pause() => _timer.Stop();
@@ -33,6 +49,18 @@ public partial class MainPage : ContentPage
         _viewModel.Tick();
         _timer.Start();
         _ = _viewModel.LoadAsync();
+    }
+
+    /// <summary>Le bouton Retour d'Android ramène d'abord à l'horloge.</summary>
+    protected override bool OnBackButtonPressed()
+    {
+        if (_current == ClockTab)
+        {
+            return base.OnBackButtonPressed();
+        }
+
+        Select(ClockTab);
+        return true;
     }
 
     protected override void OnAppearing()
@@ -49,6 +77,104 @@ public partial class MainPage : ContentPage
         Pause();
     }
 
+    private void OnTimer()
+    {
+        _viewModel.Tick();
+
+        // À minuit, tout l'écran change ; sinon, une fois par minute, seulement ce qui bouge.
+        if (_today != _viewModel.Today)
+        {
+            _today = _viewModel.Today;
+            _screens[_current]?.Reload();
+        }
+        else if (_minute != DateTime.UtcNow.Minute)
+        {
+            _minute = DateTime.UtcNow.Minute;
+            _screens[_current]?.MinutePassed();
+        }
+    }
+
+    private void OnTab(object? sender, TappedEventArgs e) => Select(Array.IndexOf(_tabs, sender));
+
+    private void OnSwipe(int step)
+    {
+        // Sur la carte, le doigt déplace la carte ; sous une autre page, le geste ne nous concerne pas.
+        if (_current != MapTab && Navigation.NavigationStack.Count == 1 && !_opening)
+        {
+            Select(_current + step);
+        }
+    }
+
+    /// <summary>Affiche un écran, créé à sa première visite.</summary>
+    private void Select(int index)
+    {
+        if (index < 0 || index >= _tabs.Length || index == _current)
+        {
+            return;
+        }
+
+        var direction = Math.Sign(index - _current);
+        _current = index;
+
+        if (index != ClockTab && _screens[index] is null)
+        {
+            var screen = Create(index);
+            _screens[index] = screen;
+            Screens.Add(screen);
+        }
+
+        ShowTabs();
+        _screens[index]?.Reload();
+
+        var visible = index == ClockTab ? (View)Root : _screens[index]!;
+        visible.CancelAnimations();
+        visible.TranslationX = 50 * direction;
+        _ = visible.TranslateToAsync(0, 0, 160, Easing.CubicOut);
+    }
+
+    private TabView Create(int index)
+    {
+        switch (index)
+        {
+            case DayTab:
+                return new DayView(_viewModel);
+
+            case MonthTab:
+                var month = new MonthView(_viewModel);
+                month.DayChosen += date =>
+                {
+                    Select(DayTab);
+                    ((DayView)_screens[DayTab]!).Show(date);
+                };
+                return month;
+
+            case MoonTab:
+                return new MoonView(_viewModel);
+
+            default:
+                return new MapView(_viewModel);
+        }
+    }
+
+    private void ShowTabs()
+    {
+        string[] names = ["clock", "day", "month", "moon", "map"];
+        Root.IsVisible = _current == ClockTab;
+
+        for (var i = 0; i < _tabs.Length; i++)
+        {
+            var active = i == _current;
+            var content = (VerticalStackLayout)_tabs[i];
+            ((Image)content[0]).Source = $"tab_{names[i]}_{(active ? "on" : "off")}.png";
+            ((Label)content[1]).TextColor = Color.FromArgb(active ? "#F7A824" : "#9FBBC8");
+
+            if (_screens[i] is { } screen)
+            {
+                screen.IsVisible = active;
+            }
+        }
+    }
+
     protected override void OnSizeAllocated(double width, double height)
     {
         base.OnSizeAllocated(width, height);
@@ -56,13 +182,14 @@ public partial class MainPage : ContentPage
         if (width > 0 && height > 0 && _arranged != (width, height))
         {
             _arranged = (width, height);
+            var available = height - 58;
 
             // Jamais pendant la mise en page en cours : elle garderait les anciennes positions.
             Dispatcher.Dispatch(() =>
             {
                 if (_arranged == (width, height))
                 {
-                    Arrange(width, height);
+                    Arrange(width, available);
                 }
             });
         }
@@ -74,7 +201,7 @@ public partial class MainPage : ContentPage
         if (width > height)
         {
             Root.RowDefinitions = [new(GridLength.Auto), new(GridLength.Star)];
-            Root.ColumnDefinitions = [new(new GridLength(Math.Min(height, width * 0.58))), new(GridLength.Star)];
+            Root.ColumnDefinitions = [new(new GridLength(Math.Min(height - 16, width * 0.58))), new(GridLength.Star)];
             Place(Dial, row: 0, column: 0, rowSpan: 2);
             Place(Busy, row: 0, column: 0);
             Place(Header, row: 0, column: 1);

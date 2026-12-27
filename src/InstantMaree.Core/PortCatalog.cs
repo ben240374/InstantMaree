@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 
 namespace InstantMaree.Core;
@@ -28,7 +29,8 @@ public static class PortCatalog
         foreach (var fields in EmbeddedCsv.Read("ports.csv"))
         {
             var country = fields[0] == "BE" ? TideCountry.Belgium : TideCountry.France;
-            ports.Add(new TidePort((country == TideCountry.Belgium ? "be:" : "fr:") + fields[1], fields[2], country));
+            ports.Add(new TidePort((country == TideCountry.Belgium ? "be:" : "fr:") + fields[1], fields[2], country,
+                double.Parse(fields[3], CultureInfo.InvariantCulture), double.Parse(fields[4], CultureInfo.InvariantCulture)));
         }
 
         return ports;

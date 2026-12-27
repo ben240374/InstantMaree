@@ -12,8 +12,8 @@
     <ApplicationTitle>Instant Marée</ApplicationTitle>
     <ApplicationId>be.barbaix.instantmaree</ApplicationId>
     <!-- Numéro affiché, puis code de version Android (un entier qui augmente à chaque publication). -->
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
 
     <!-- Android 7.0, le minimum de .NET 11. -->
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
@@ -26,6 +26,8 @@
     <MauiImage Include="Resources\Images\*" />
     <MauiImage Update="Resources\Images\developer_badge.png" BaseSize="64,64" />
     <MauiImage Update="Resources\Images\qr_latest.svg" BaseSize="96,96" />
+    <MauiImage Update="Resources\Images\moon_full.png" BaseSize="280,280" />
+    <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <MauiFont Include="Resources\Fonts\*.ttf" />
   </ItemGroup>
 

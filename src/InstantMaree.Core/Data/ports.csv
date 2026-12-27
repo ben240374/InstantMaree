@@ -1,144 +1,145 @@
-# pays;identifiant;nom — France : liste publiée par https://api-maree.fr/sites
-BE;nieuwpoort;Nieuwpoort
-BE;oostende;Oostende
-BE;blankenberge;Blankenberge
-BE;zeebrugge;Zeebrugge
-FR;aber-wrac-h;Aber Wrac'h
-FR;anse-de-primel;Anse de Primel
-FR;arcachon-jetee-d-eyrac;Arcachon (Jetée d'Eyrac)
-FR;arradon;Arradon
-FR;arromanches-les-bains;Arromanches-les-Bains
-FR;audierne;Audierne
-FR;auray-st-goustan;Auray (St-Goustan)
-FR;baie-de-morlaix-carantec;Baie de Morlaix - Carantec
-FR;baie-de-saint-brieuc-le-legue;Baie de Saint-Brieuc (Le Légué)
-FR;barfleur;Barfleur
-FR;bec-d-ambes;Bec d'Ambès
-FR;belle-ile-le-palais;Belle-Île (Le Palais)
-FR;benodet;Bénodet
-FR;berck-plage-fort-mahon;Berck Plage - Fort Mahon
-FR;binic;Binic
-FR;biscarrosse;Biscarrosse
-FR;blaye;Blaye
-FR;bordeaux;Bordeaux
-FR;boucau-bayonne-biarritz;Boucau-Bayonne / Biarritz
-FR;boulogne-sur-mer;Boulogne-sur-Mer
-FR;brest;Brest
-FR;brignogan-plage;Brignogan-Plage
-FR;calais;Calais
-FR;camaret-sur-mer;Camaret-sur-Mer
-FR;cancale;Cancale
-FR;cap-ferret;Cap Ferret
-FR;capbreton;Capbreton
-FR;carteret;Carteret
-FR;cayeux-sur-mer;Cayeux-sur-mer
-FR;cherbourg;Cherbourg
-FR;concarneau;Concarneau
-FR;cordouan;Cordouan
-FR;courseulles-sur-mer;Courseulles-sur-Mer
-FR;dahouet;Dahouet
-FR;dielette;Diélette
-FR;dieppe;Dieppe
-FR;dives-sur-mer;Dives-sur-Mer
-FR;douarnenez;Douarnenez
-FR;dunkerque;Dunkerque
-FR;erquy;Erquy
-FR;etel;Étel
-FR;etretat;Étretat
-FR;fecamp;Fécamp
-FR;fouesnant;Fouesnant
-FR;fromentine;Fromentine
-FR;goury;Goury
-FR;grandcamp;Grandcamp
-FR;granville;Granville
-FR;gravelines;Gravelines
-FR;hoedic;Hoëdic
-FR;honfleur;Honfleur
-FR;houat;Houat
-FR;ile-grande;Île-Grande
-FR;ile-d-oleron-la-cotiniere;Île d'Oléron (La Cotinière)
-FR;ile-d-yeu;Île d'Yeu
-FR;ile-de-groix-port-tudy;Île de Groix (Port-Tudy)
-FR;ile-de-re-saint-martin;Île de Ré (Saint-Martin)
-FR;ile-des-ebihens;Île des Ébihens
-FR;iles-saint-marcouf;Îles Saint-Marcouf
-FR;l-aber-benoit;L'Aber Benoît
-FR;l-aber-ildut-lanildut;L'Aber Ildut - Lanildut
-FR;la-rochelle-pallice;La Rochelle-Pallice
-FR;la-trinite-sur-mer;La Trinité-sur-Mer
-FR;lacanau;Lacanau
-FR;le-conquet;Le Conquet
-FR;le-croisic;Le Croisic
-FR;le-guilvinec;Le Guilvinec
-FR;le-havre-antifer;Le Havre-Antifer
-FR;le-havre;Le Havre
-FR;le-logeo;Le Logeo
-FR;le-pouldu;Le Pouldu
-FR;le-pouliguen;Le Pouliguen
-FR;le-touquet-paris-plage;Le Touquet-Paris-Plage
-FR;le-treport;Le Tréport
-FR;les-ecrehou-l-ecreviere;Les Écréhou (L'Écrevière)
-FR;les-heaux-de-brehat;Les Héaux de Bréhat
-FR;les-sables-d-olonne;Les Sables-d'Olonne
-FR;lesconil;Lesconil
-FR;locmariaquer;Locmariaquer
-FR;locquemeau;Locquemeau
-FR;locquirec;Locquirec
-FR;loctudy;Loctudy
-FR;lorient;Lorient
-FR;luc-sur-mer;Luc-sur-mer
-FR;mimizan;Mimizan
-FR;morgat;Morgat
-FR;noirmoutier-l-herbaudiere;Noirmoutier (L'Herbaudière)
-FR;omonville-la-rogue;Omonville-la-Rogue
-FR;ouistreham;Ouistreham
-FR;paimpol;Paimpol
-FR;pauillac;Pauillac
-FR;penerf;Pénerf
-FR;penfret-iles-de-glenan;Penfret (Îles de Glénan)
-FR;penmarc-h-saint-guenole;Penmarc'h / Saint-Guénolé
-FR;perros-guirec;Perros-Guirec
-FR;ploumanac-h;Ploumanac'h
-FR;pointe-d-agon;Pointe d'Agon
-FR;pointe-de-gatseau;Pointe de Gatseau
-FR;pointe-de-grave-port-bloc;Pointe de Grave (Port-Bloc)
-FR;pointe-de-saint-gildas;Pointe de Saint-Gildas
-FR;pornic;Pornic
-FR;pornichet;Pornichet
-FR;port-beni;Port-Béni
-FR;port-louis-locmalo;Port-Louis (Locmalo)
-FR;port-manec-h;Port Manec'h
-FR;port-navalo;Port-Navalo
-FR;port-du-crouesty;Port du Crouesty
-FR;port-en-bessin;Port-en-Bessin
-FR;portbail;Portbail
-FR;portsall;Portsall
-FR;quiberon-port-haliguen;Quiberon (Port-Haliguen)
-FR;quiberon-port-maria;Quiberon (Port-Maria)
-FR;quineville;Quinéville
-FR;richards;Richards
-FR;roscoff;Roscoff
-FR;royan;Royan
-FR;saint-cast;Saint-Cast
-FR;saint-germain-sur-ay;Saint-Germain-sur-Ay
-FR;saint-gilles-croix-de-vie;Saint-Gilles-Croix-de-Vie
-FR;saint-jean-de-luz;Saint-Jean-de-Luz
-FR;saint-malo;Saint-Malo
-FR;saint-nazaire;Saint-Nazaire
-FR;saint-quay-portrieux;Saint-Quay-Portrieux
-FR;saint-vaast-la-hougue;Saint-Vaast-la-Hougue
-FR;saint-valery-en-caux;Saint-Valery-en-Caux
-FR;sainte-marie-du-mont-utah-beach;Sainte-Marie-du-Mont (Utah Beach)
-FR;soulac-sur-mer;Soulac-sur-Mer
-FR;surtainville;Surtainville
-FR;trebeurden;Trébeurden
-FR;tregastel;Trégastel
-FR;treguier;Tréguier
-FR;trehiguier;Tréhiguier
-FR;trez-hir;Trez-Hir
-FR;trouville-deauville;Trouville / Deauville
-FR;vannes;Vannes
-FR;vauville;Vauville
-FR;vierville;Vierville
-FR;vieux-boucau;Vieux-Boucau
-FR;wissant;Wissant
+# pays;identifiant;nom;latitude;longitude
+# Belgique : positions des marégraphes, https://hicws.vlaanderen.be — France : https://api-maree.fr/sites
+BE;nieuwpoort;Nieuwpoort;51.150003;2.728132
+BE;oostende;Oostende;51.234286;2.926681
+BE;blankenberge;Blankenberge;51.310558;3.116385
+BE;zeebrugge;Zeebrugge;51.3464;3.200364
+FR;aber-wrac-h;Aber Wrac'h;48.611916;-4.58754
+FR;anse-de-primel;Anse de Primel;48.721076;-3.821618
+FR;arcachon-jetee-d-eyrac;Arcachon (Jetée d'Eyrac);44.666138;-1.178414
+FR;arradon;Arradon;47.61715;-2.816898
+FR;arromanches-les-bains;Arromanches-les-Bains;49.349663;-0.617604
+FR;audierne;Audierne;48.005854;-4.533634
+FR;auray-st-goustan;Auray (St-Goustan);47.601409;-2.952567
+FR;baie-de-morlaix-carantec;Baie de Morlaix - Carantec;48.682775;-3.899108
+FR;baie-de-saint-brieuc-le-legue;Baie de Saint-Brieuc (Le Légué);48.579137;-2.746875
+FR;barfleur;Barfleur;49.698878;-1.267841
+FR;bec-d-ambes;Bec d'Ambès;45.02;-0.54
+FR;belle-ile-le-palais;Belle-Île (Le Palais);47.34956;-3.151108
+FR;benodet;Bénodet;47.850395;-4.109122
+FR;berck-plage-fort-mahon;Berck Plage - Fort Mahon;50.349157;1.516485
+FR;binic;Binic;48.619691;-2.810888
+FR;biscarrosse;Biscarrosse;44.3664;-1.383962
+FR;blaye;Blaye;45.128222;-0.672969
+FR;bordeaux;Bordeaux;44.86;-0.5528
+FR;boucau-bayonne-biarritz;Boucau-Bayonne / Biarritz;43.528037;-1.542334
+FR;boulogne-sur-mer;Boulogne-sur-Mer;50.734716;1.580544
+FR;brest;Brest;48.355071;-4.553849
+FR;brignogan-plage;Brignogan-Plage;48.677253;-4.321378
+FR;calais;Calais;50.975972;1.867127
+FR;camaret-sur-mer;Camaret-sur-Mer;48.285228;-4.597648
+FR;cancale;Cancale;48.709811;-1.86754
+FR;cap-ferret;Cap Ferret;44.632333;-1.239067
+FR;capbreton;Capbreton;43.649735;-1.451354
+FR;carteret;Carteret;49.332282;-1.845684
+FR;cayeux-sur-mer;Cayeux-sur-mer;50.188825;1.471395
+FR;cherbourg;Cherbourg;49.649312;-1.618227
+FR;concarneau;Concarneau;47.866167;-3.91708
+FR;cordouan;Cordouan;45.587887;-1.137979
+FR;courseulles-sur-mer;Courseulles-sur-Mer;49.345801;-0.465994
+FR;dahouet;Dahouet;48.67151;-2.649172
+FR;dielette;Diélette;49.552433;-1.86754
+FR;dieppe;Dieppe;49.934286;1.081553
+FR;dives-sur-mer;Dives-sur-Mer;49.305215;-0.105237
+FR;douarnenez;Douarnenez;48.098227;-4.318009
+FR;dunkerque;Dunkerque;51.144894;2.307786
+FR;erquy;Erquy;48.779654;-2.605373
+FR;etel;Étel;47.626144;-3.223906
+FR;etretat;Étretat;49.717832;0.201575
+FR;fecamp;Fécamp;49.755985;0.346751
+FR;fouesnant;Fouesnant;47.853992;-3.966168
+FR;fromentine;Fromentine;46.888587;-2.178258
+FR;goury;Goury;49.716902;-1.951768
+FR;grandcamp;Grandcamp;49.403735;-1.048849
+FR;granville;Granville;48.813449;-1.897862
+FR;gravelines;Gravelines;51.106971;2.050981
+FR;hoedic;Hoëdic;47.33382;-2.866533
+FR;honfleur;Honfleur;49.429226;0.231919
+FR;houat;Houat;47.38329;-2.949258
+FR;ile-grande;Île-Grande;48.815779;-3.598789
+FR;ile-d-oleron-la-cotiniere;Île d'Oléron (La Cotinière);45.905653;-1.353635
+FR;ile-d-yeu;Île d'Yeu;46.785149;-2.40658
+FR;ile-de-groix-port-tudy;Île de Groix (Port-Tudy);47.650879;-3.448919
+FR;ile-de-re-saint-martin;Île de Ré (Saint-Martin);46.268493;-1.367113
+FR;ile-des-ebihens;Île des Ébihens;48.617438;-2.140437
+FR;iles-saint-marcouf;Îles Saint-Marcouf;49.500614;-1.133077
+FR;l-aber-benoit;L'Aber Benoît;48.589385;-4.634708
+FR;l-aber-ildut-lanildut;L'Aber Ildut - Lanildut;48.469975;-4.766105
+FR;la-rochelle-pallice;La Rochelle-Pallice;46.167078;-1.225589
+FR;la-trinite-sur-mer;La Trinité-sur-Mer;47.574325;-3.014716
+FR;lacanau;Lacanau;44.965875;-1.333417
+FR;le-conquet;Le Conquet;48.36859;-4.782951
+FR;le-croisic;Le Croisic;47.309084;-2.529013
+FR;le-guilvinec;Le Guilvinec;47.791817;-4.287686
+FR;le-havre-antifer;Le Havre-Antifer;49.665973;0.151002
+FR;le-havre;Le Havre;49.47883;0.097057
+FR;le-logeo;Le Logeo;47.545193;-2.803662
+FR;le-pouldu;Le Pouldu;47.764408;-3.537092
+FR;le-pouliguen;Le Pouliguen;47.257365;-2.433052
+FR;le-touquet-paris-plage;Le Touquet-Paris-Plage;50.516007;1.567058
+FR;le-treport;Le Tréport;50.08975;1.097279
+FR;les-ecrehou-l-ecreviere;Les Écréhou (L'Écrevière);49.25;-1.866667
+FR;les-heaux-de-brehat;Les Héaux de Bréhat;48.89655;-3.092629
+FR;les-sables-d-olonne;Les Sables-d'Olonne;46.489352;-1.788317
+FR;lesconil;Lesconil;47.791016;-4.213431
+FR;locmariaquer;Locmariaquer;47.571893;-2.928533
+FR;locquemeau;Locquemeau;48.732341;-3.582412
+FR;locquirec;Locquirec;48.691787;-3.636318
+FR;loctudy;Loctudy;47.839201;-4.156794
+FR;lorient;Lorient;47.71609;-3.359576
+FR;luc-sur-mer;Luc-sur-mer;49.345148;-0.352249
+FR;mimizan;Mimizan;44.132019;-1.350265
+FR;morgat;Morgat;48.214438;-4.494333
+FR;noirmoutier-l-herbaudiere;Noirmoutier (L'Herbaudière);47.039246;-2.33709
+FR;omonville-la-rogue;Omonville-la-Rogue;49.716902;-1.833849
+FR;ouistreham;Ouistreham;49.332729;-0.25129
+FR;paimpol;Paimpol;48.822461;-3.046725
+FR;pauillac;Pauillac;45.215664;-0.724389
+FR;penerf;Pénerf;47.50022;-2.631593
+FR;penfret-iles-de-glenan;Penfret (Îles de Glénan);47.733239;-3.950772
+FR;penmarc-h-saint-guenole;Penmarc'h / Saint-Guénolé;47.817639;-4.38489
+FR;perros-guirec;Perros-Guirec;48.822461;-3.434172
+FR;ploumanac-h;Ploumanac'h;48.838232;-3.484708
+FR;pointe-d-agon;Pointe d'Agon;49.015356;-1.779781
+FR;pointe-de-gatseau;Pointe de Gatseau;45.754658;-1.282873
+FR;pointe-de-grave-port-bloc;Pointe de Grave (Port-Bloc);45.593381;-1.064269
+FR;pointe-de-saint-gildas;Pointe de Saint-Gildas;47.129192;-2.234511
+FR;pornic;Pornic;47.104457;-2.098841
+FR;pornichet;Pornichet;47.250619;-2.350326
+FR;port-beni;Port-Béni;48.817955;-3.201704
+FR;port-louis-locmalo;Port-Louis (Locmalo);47.720587;-3.356267
+FR;port-manec-h;Port Manec'h;47.79929;-3.733495
+FR;port-navalo;Port-Navalo;47.54969;-2.916168
+FR;port-du-crouesty;Port du Crouesty;47.531701;-2.899623
+FR;port-en-bessin;Port-en-Bessin;49.352565;-0.749206
+FR;portbail;Portbail;49.328073;-1.740603
+FR;portsall;Portsall;48.571361;-4.705461
+FR;quiberon-port-haliguen;Quiberon (Port-Haliguen);47.484479;-3.094855
+FR;quiberon-port-maria;Quiberon (Port-Maria);47.477733;-3.121327
+FR;quineville;Quinéville;49.518521;-1.265072
+FR;richards;Richards;45.470244;-0.901544
+FR;roscoff;Roscoff;48.732341;-3.996812
+FR;royan;Royan;45.604431;-1.051911
+FR;saint-cast;Saint-Cast;48.646727;-2.254987
+FR;saint-germain-sur-ay;Saint-Germain-sur-Ay;49.230042;-1.661341
+FR;saint-gilles-croix-de-vie;Saint-Gilles-Croix-de-Vie;46.692182;-1.95006
+FR;saint-jean-de-luz;Saint-Jean-de-Luz;43.407542;-1.691879
+FR;saint-malo;Saint-Malo;48.700799;-2.09327
+FR;saint-nazaire;Saint-Nazaire;47.26636;-2.201421
+FR;saint-quay-portrieux;Saint-Quay-Portrieux;48.682775;-2.817627
+FR;saint-vaast-la-hougue;Saint-Vaast-la-Hougue;49.579697;-1.269392
+FR;saint-valery-en-caux;Saint-Valery-en-Caux;49.875663;0.717424
+FR;sainte-marie-du-mont-utah-beach;Sainte-Marie-du-Mont (Utah Beach);49.45248;-1.187546
+FR;soulac-sur-mer;Soulac-sur-Mer;45.509008;-1.137979
+FR;surtainville;Surtainville;49.450973;-1.848122
+FR;trebeurden;Trébeurden;48.757124;-3.565567
+FR;tregastel;Trégastel;48.838232;-3.538614
+FR;treguier;Tréguier;48.815702;-3.201704
+FR;trehiguier;Tréhiguier;47.506966;-2.476069
+FR;trez-hir;Trez-Hir;48.3393;-4.641447
+FR;trouville-deauville;Trouville / Deauville;49.370603;0.066713
+FR;vannes;Vannes;47.608155;-2.750717
+FR;vauville;Vauville;49.629609;-1.86113
+FR;vierville;Vierville;49.386386;-0.904298
+FR;vieux-boucau;Vieux-Boucau;43.778194;-1.421028
+FR;wissant;Wissant;50.894802;1.661462

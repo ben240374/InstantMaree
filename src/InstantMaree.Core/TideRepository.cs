@@ -16,10 +16,8 @@ public sealed class TideRepository(
     string cacheFolder,
     TimeProvider clock)
 {
-    /// <summary>L'API accepte de J-30 à J+30 ; un jour de marge évite un refus autour de minuit.</summary>
-    private const int DaysAhead = 29;
-
-    private static readonly TimeSpan FreshFor = TimeSpan.FromHours(24);
+    /// <summary>Trente jours, aujourd'hui compris. L'API accepte jusqu'à J+30 : il reste un jour de marge autour de minuit.</summary>
+    private const int DaysAhead = TideDays.CalendarLength - 1;
 
     public async Task<TideData> GetAsync(TidePort port, bool forceRefresh = false, CancellationToken cancellation = default)
     {
@@ -31,9 +29,10 @@ public sealed class TideRepository(
         }
 
         var cached = await ReadCacheAsync(port, cancellation).ConfigureAwait(false);
-        var age = now - cached?.FetchedAt;
+        var today = port.LocalDate(now);
 
-        if (!forceRefresh && cached is not null && age >= TimeSpan.Zero && age < FreshFor
+        // Une seule demande par jour et par port, et le calendrier compte toujours ses trente jours.
+        if (!forceRefresh && cached is not null && port.LocalDate(cached.FetchedAt) == today
             && TideClock.At(cached.Events, now) is not null)
         {
             return new TideData(cached.Events, TideError.None);
@@ -50,7 +49,6 @@ public sealed class TideRepository(
         {
             try
             {
-                var today = DateOnly.FromDateTime(now.UtcDateTime);
                 var events = await client.GetAsync(port.Id[3..], today.AddDays(-2), today.AddDays(DaysAhead), key, cancellation)
                     .ConfigureAwait(false);
 

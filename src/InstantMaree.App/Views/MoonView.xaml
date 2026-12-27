@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:TabView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:views="clr-namespace:InstantMaree.App.Views"
+               x:Class="InstantMaree.App.Views.MoonView">
+    <Grid>
+        <GraphicsView x:Name="Stars" InputTransparent="True" />
+        <ScrollView>
+            <Grid x:Name="Root" Padding="16,12" RowSpacing="14" ColumnSpacing="24" MaximumWidthRequest="1000" RowDefinitions="Auto,Auto">
+
+                <VerticalStackLayout x:Name="Top" Spacing="8" VerticalOptions="Center">
+                    <Label x:Name="DateLabel" Style="{StaticResource PageTitle}" HorizontalTextAlignment="Center" />
+                    <Label x:Name="PortLabel" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
+                    <Grid x:Name="Disc" WidthRequest="270" HeightRequest="270" HorizontalOptions="Center" Margin="0,8">
+                        <Image Source="moon_full.png" Aspect="AspectFit" />
+                        <GraphicsView x:Name="Shadow" InputTransparent="True" />
+                    </Grid>
+                    <Label x:Name="PhaseLabel" FontFamily="Bold" FontSize="23" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+
+                <Grid x:Name="Details" Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" VerticalOptions="Center">
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <VerticalStackLayout Spacing="11">
+                            <VerticalStackLayout>
+                                <Label Text="{DynamicResource L_Moonrise}" Style="{StaticResource Caption}" />
+                                <Label x:Name="Moonrise" FontFamily="Bold" FontSize="19" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="{DynamicResource L_Moonset}" Style="{StaticResource Caption}" />
+                                <Label x:Name="Moonset" FontFamily="Bold" FontSize="19" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="{DynamicResource L_Sunrise}" Style="{StaticResource Caption}" />
+                                <Label x:Name="Sunrise" FontFamily="Bold" FontSize="19" TextColor="{StaticResource Accent}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout>
+                                <Label Text="{DynamicResource L_Sunset}" Style="{StaticResource Caption}" />
+                                <Label x:Name="Sunset" FontFamily="Bold" FontSize="19" TextColor="{StaticResource Accent}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{DynamicResource L_NextPhases}" Style="{StaticResource Caption}" />
+                            <VerticalStackLayout x:Name="Phases" Spacing="12">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="views:PhaseRow">
+                                        <Grid ColumnDefinitions="34,*" ColumnSpacing="10">
+                                            <Image Source="{Binding Icon}" WidthRequest="32" HeightRequest="32" />
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding Date}" FontFamily="Bold" FontSize="15" />
+                                                <Label Text="{Binding Name}" Style="{StaticResource Caption}" FontSize="11" LineBreakMode="TailTruncation" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </Grid>
+        </ScrollView>
+    </Grid>
+</views:TabView>
