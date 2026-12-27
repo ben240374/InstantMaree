@@ -60,6 +60,7 @@ L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les 
 - Lune et Soleil : [Astronomy Engine](https://github.com/cosinekitty/astronomy) de Don Cross, licence MIT.
 - Image de la Lune, d'après le [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) : NASA's Scientific Visualization Studio.
 - Carte : © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, affichée avec [Leaflet](https://leafletjs.com) (BSD-2-Clause).
+- Position de certains ports : [GeoNames](https://www.geonames.org) (CC BY 4.0). Positions indicatives.
 - Police Montserrat, licence [SIL OFL](docs/OFL-Montserrat.txt).
 
 ## Licence

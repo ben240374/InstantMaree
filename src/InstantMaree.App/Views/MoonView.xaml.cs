@@ -17,7 +17,7 @@ public partial class MoonView : TabView
     {
         InitializeComponent();
         Stars.Drawable = new SceneDrawable(MoonScene.Stars);
-        Shadow.Drawable = new SceneDrawable((width, height) =>
+        ShadowLayer.Drawable = new SceneDrawable((width, height) =>
             MoonScene.Shadow(_angle, width / 2, height / 2, Math.Min(width, height) / 2));
         SizeChanged += (_, _) => Dispatcher.Dispatch(Arrange);
     }
@@ -48,7 +48,7 @@ public partial class MoonView : TabView
             port.LocalDate(quarter.Time).ToString("d MMM", Localizer.Culture),
             Localizer.Get(quarter.Phase.ToString()))).ToList());
 
-        Shadow.Invalidate();
+        ShadowLayer.Invalidate();
 
         string Hour(DateTimeOffset? time) => time is { } value ? DialScene.LocalHour(value, zone) : "–";
     }
@@ -67,6 +67,7 @@ public partial class MoonView : TabView
 
         var disc = Math.Clamp(wide ? Height - 150 : Math.Min(Width - 60, Height * 0.42), 120, 420);
         Disc.WidthRequest = Disc.HeightRequest = disc;
+        ShadowLayer.Invalidate();
 
         if (wide != _wide)
         {

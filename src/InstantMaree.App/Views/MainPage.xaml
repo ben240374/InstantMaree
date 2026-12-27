@@ -89,7 +89,7 @@
             </Grid>
         </Grid>
 
-        <Grid x:Name="Bar" Grid.Row="1" ColumnDefinitions="*,*,*,*,*" BackgroundColor="#0F1C31">
+        <Grid x:Name="Bar" Grid.Row="1" ColumnDefinitions="*,*,*,*,*">
             <VerticalStackLayout x:Name="TabClock" Grid.Column="0" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabClock}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />

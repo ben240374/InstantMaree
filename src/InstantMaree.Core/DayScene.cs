@@ -63,6 +63,14 @@ public static class DayScene
             shapes.Add(new DialText($"{hour} h", Math.Clamp(x, 14, width - 16), height - 6, 11, "#9FBBC8", DialWeight.Medium));
         }
 
+        // La ligne de l'instant passe sous les textes, son point au-dessus de la courbe.
+        double? current = now >= from && now < to ? TideDays.HeightAt(events, now) : null;
+
+        if (current is not null)
+        {
+            shapes.Add(new DialLine(X(now), 6, X(now), floor, 1.5, "#FFFFFF", 0.45));
+        }
+
         foreach (var tide in tides)
         {
             var (x, y) = (X(tide.Time), Y(tide.Height));
@@ -75,12 +83,10 @@ public static class DayScene
             shapes.Add(new DialText(tide.Height.ToString("F1", culture) + " m", textX, first + 14, 11, "#E3F3F4", DialWeight.Medium));
         }
 
-        if (now >= from && now < to && TideDays.HeightAt(events, now) is { } current)
+        if (current is { } level)
         {
-            var x = X(now);
-            shapes.Add(new DialLine(x, ceiling - 40, x, floor, 1.5, "#FFFFFF", 0.65));
-            shapes.Add(new DialDisc(x, Y(current), 6, "#FFFFFF", null, "#FFFFFF"));
-            shapes.Add(new DialDisc(x, Y(current), 3, "#F7A824", null, "#F7A824"));
+            shapes.Add(new DialDisc(X(now), Y(level), 6, "#FFFFFF", null, "#FFFFFF"));
+            shapes.Add(new DialDisc(X(now), Y(level), 3, "#F7A824", null, "#F7A824"));
         }
 
         return shapes;

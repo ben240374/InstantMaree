@@ -27,7 +27,7 @@ public static class CalendarHtml
             h1 { font-size: 17pt; margin: 0; } .period { margin: 1mm 0 3mm; color: #445; }
             table { width: 100%; border-collapse: collapse; }
             th { text-align: left; font-size: 8.5pt; border-bottom: 1.5pt solid #13233C; padding: 1mm; }
-            td { padding: 1.7mm 1mm; border-bottom: .4pt solid #BBC6CE; white-space: nowrap; }
+            td { padding: 1.2mm 1mm; border-bottom: .4pt solid #BBC6CE; white-space: nowrap; }
             tr { break-inside: avoid; } .sunday td { border-bottom: 1.2pt solid #7A8A97; }
             .high { font-weight: bold; } .detail { font-size: 8pt; font-weight: normal; color: #445; }
             .foot { margin-top: 3mm; font-size: 7.5pt; color: #445; }

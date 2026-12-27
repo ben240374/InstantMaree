@@ -293,8 +293,13 @@ await Test("Calendrier imprimé : 30 lignes et textes protégés", () =>
     True(html.Contains("A&lt;b&gt;&amp;") && !html.Contains("A<b>"));
 });
 
-await Test("Ports : coordonnées toutes situées sur les côtes belges et françaises", () =>
-    True(PortCatalog.All.All(p => p.Latitude is > 43 and < 52 && p.Longitude is > -5.2 and < 3.5)));
+await Test("Ports : coordonnées toutes situées sur les côtes belges et françaises, Saint-Malo à terre", () =>
+{
+    True(PortCatalog.All.All(p => p.Latitude is > 43 and < 52 && p.Longitude is > -5.2 and < 3.5));
+    var malo = PortCatalog.Find("fr:saint-malo")!;
+    Near(48.647, malo.Latitude, 0.01);
+    Near(-2.009, malo.Longitude, 0.01);
+});
 
 Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
 return failures == 0 ? 0 : 1;

@@ -87,12 +87,12 @@ public static class Localizer
         ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
         ["SourceOther"] =
         [
-            "Lune et Soleil : calculés sur l'appareil avec Astronomy Engine (Don Cross, MIT). Image de la Lune : NASA's Scientific Visualization Studio. Carte : © OpenStreetMap contributors, affichée avec Leaflet.",
-            "Moon and Sun: computed on the device with Astronomy Engine (Don Cross, MIT). Moon image: NASA's Scientific Visualization Studio. Map: © OpenStreetMap contributors, displayed with Leaflet.",
-            "Mond und Sonne: auf dem Gerät berechnet mit Astronomy Engine (Don Cross, MIT). Mondbild: NASA's Scientific Visualization Studio. Karte: © OpenStreetMap contributors, dargestellt mit Leaflet.",
-            "Maan en zon: berekend op het toestel met Astronomy Engine (Don Cross, MIT). Maanbeeld: NASA's Scientific Visualization Studio. Kaart: © OpenStreetMap contributors, weergegeven met Leaflet.",
-            "Luna y Sol: calculados en el dispositivo con Astronomy Engine (Don Cross, MIT). Imagen de la Luna: NASA's Scientific Visualization Studio. Mapa: © OpenStreetMap contributors, mostrado con Leaflet.",
-            "Luna e Sole: calcolati sul dispositivo con Astronomy Engine (Don Cross, MIT). Immagine della Luna: NASA's Scientific Visualization Studio. Mappa: © OpenStreetMap contributors, visualizzata con Leaflet.",
+            "Lune et Soleil : calculés sur l'appareil avec Astronomy Engine (Don Cross, MIT). Image de la Lune : NASA's Scientific Visualization Studio. Carte : © OpenStreetMap contributors, affichée avec Leaflet. Positions : GeoNames (CC BY 4.0).",
+            "Moon and Sun: computed on the device with Astronomy Engine (Don Cross, MIT). Moon image: NASA's Scientific Visualization Studio. Map: © OpenStreetMap contributors, displayed with Leaflet. Positions : GeoNames (CC BY 4.0).",
+            "Mond und Sonne: auf dem Gerät berechnet mit Astronomy Engine (Don Cross, MIT). Mondbild: NASA's Scientific Visualization Studio. Karte: © OpenStreetMap contributors, dargestellt mit Leaflet. Positions : GeoNames (CC BY 4.0).",
+            "Maan en zon: berekend op het toestel met Astronomy Engine (Don Cross, MIT). Maanbeeld: NASA's Scientific Visualization Studio. Kaart: © OpenStreetMap contributors, weergegeven met Leaflet. Positions : GeoNames (CC BY 4.0).",
+            "Luna y Sol: calculados en el dispositivo con Astronomy Engine (Don Cross, MIT). Imagen de la Luna: NASA's Scientific Visualization Studio. Mapa: © OpenStreetMap contributors, mostrado con Leaflet. Positions : GeoNames (CC BY 4.0).",
+            "Luna e Sole: calcolati sul dispositivo con Astronomy Engine (Don Cross, MIT). Immagine della Luna: NASA's Scientific Visualization Studio. Mappa: © OpenStreetMap contributors, visualizzata con Leaflet. Positions : GeoNames (CC BY 4.0).",
         ],
 
         ["Language"] = ["Langue", "Language", "Sprache", "Taal", "Idioma", "Lingua"],

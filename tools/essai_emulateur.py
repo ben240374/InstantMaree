@@ -82,7 +82,7 @@ def onglets():
     capture("22-trente-jours-suite")
     toucher(r"^Imprimer$")
     trouver(r"Save as PDF|Select a printer|Paper size|Copies", essais=25)
-    time.sleep(6)
+    trouver(r"^1/1$", essais=15)
     capture("23-impression")
     adb("shell", "input", "keyevent", "BACK")
     trouver(r"^Imprimer$", essais=15)
