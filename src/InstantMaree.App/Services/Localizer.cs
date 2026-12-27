@@ -91,12 +91,12 @@ public static class Localizer
         ["Sources"] = ["Sources des données", "Data sources", "Datenquellen", "Gegevensbronnen", "Fuentes de los datos", "Fonti dei dati"],
         ["SourceBelgium"] =
         [
-            "Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie », Getijtafels 2026 et 2027. Hauteurs au-dessus du LAT.",
-            "Belgium: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 and 2027. Heights above LAT.",
-            "Belgien: „MDK - afdeling Kust - Vlaamse Hydrografie“, Getijtafels 2026 und 2027. Höhen über LAT.",
-            "België: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 en 2027. Hoogten boven LAT.",
-            "Bélgica: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 y 2027. Alturas sobre LAT.",
-            "Belgio: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 e 2027. Altezze sopra LAT.",
+            "Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie », Getijtafels 2026 et 2027. Hauteurs au-dessus du LAT (ALAT 2027).",
+            "Belgium: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 and 2027. Heights above LAT (ALAT 2027).",
+            "Belgien: „MDK - afdeling Kust - Vlaamse Hydrografie“, Getijtafels 2026 und 2027. Höhen über LAT (ALAT 2027).",
+            "België: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 en 2027. Hoogten boven LAT (ALAT 2027).",
+            "Bélgica: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 y 2027. Alturas sobre LAT (ALAT 2027).",
+            "Belgio: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 e 2027. Altezze sopra LAT (ALAT 2027).",
         ],
         ["SourceFrance"] =
         [
