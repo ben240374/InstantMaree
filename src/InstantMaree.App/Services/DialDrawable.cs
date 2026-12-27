@@ -66,12 +66,21 @@ public sealed class DialDrawable : IDrawable
                 }
 
                 path.Close();
-                canvas.Alpha = (float)sea.Opacity;
 
-                var top = (float)sea.Points.Min(point => point.Y);
-                var bottom = (float)(sea.ClipY + sea.ClipRadius);
-                canvas.SetFillPaint(Gradient(sea.Top, null, sea.Bottom, false),
-                    new RectF((float)(sea.ClipX - sea.ClipRadius), top, (float)(2 * sea.ClipRadius), bottom - top));
+                if (sea.Top == sea.Bottom)
+                {
+                    // Couleur unie : la transparence va dans la couleur. Combinée à un
+                    // dégradé, Android l'appliquerait deux fois.
+                    canvas.FillColor = Color.FromArgb(sea.Top).WithAlpha((float)sea.Opacity);
+                }
+                else
+                {
+                    var top = (float)sea.Points.Min(point => point.Y);
+                    var bottom = (float)Math.Min(sea.Points.Max(point => point.Y), sea.ClipY + sea.ClipRadius);
+                    canvas.SetFillPaint(Gradient(sea.Top, null, sea.Bottom, false),
+                        new RectF((float)(sea.ClipX - sea.ClipRadius), top, (float)(2 * sea.ClipRadius), bottom - top));
+                }
+
                 canvas.FillPath(path);
                 break;
 

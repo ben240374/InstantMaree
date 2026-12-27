@@ -93,7 +93,7 @@ public partial class MoonView : TabView
     {
         try
         {
-            await using var stream = await FileSystem.OpenAppPackageFileAsync("moon_full.png");
+            await using var stream = await FileSystem.OpenAppPackageFileAsync("moon_full.webp");
             _moon.Image = PlatformImage.FromStream(stream);
             Disc.Invalidate();
         }

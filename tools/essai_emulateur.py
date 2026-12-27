@@ -70,7 +70,8 @@ def balayer(vers_la_gauche=True):
 def verifier_lune():
     """La part claire mesurée sur l'écran doit suivre le pourcentage affiché."""
     from PIL import Image
-    texte = trouver(r"\(\d+ %\)$").get("text")
+    n = trouver(r"\(\d+ %\)$")
+    texte = n.get("text") or n.get("content-desc")
     attendu = int(re.search(r"\((\d+) %", texte)[1])
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", next(
         n for n in elements() if re.search(r"\(\d+ %\)$", n.get("content-desc") or "")).get("bounds")))
