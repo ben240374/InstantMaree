@@ -6,8 +6,8 @@
              x:DataType="vm:MainViewModel"
              NavigationPage.HasNavigationBar="False">
 
-    <!-- Les lignes et colonnes sont fixées par Arrange() selon l'orientation. -->
-    <Grid x:Name="Root" Padding="12,8" RowSpacing="10" ColumnSpacing="20">
+    <!-- Disposition debout par défaut ; Arrange() l'ajuste à la taille et à l'orientation. -->
+    <Grid x:Name="Root" Padding="12,8" RowSpacing="10" ColumnSpacing="20" RowDefinitions="Auto,330,*">
 
         <Grid x:Name="Header" ColumnDefinitions="*,Auto,Auto">
             <VerticalStackLayout VerticalOptions="Center" Padding="6,4"
@@ -24,12 +24,12 @@
                          Style="{StaticResource IconButton}" SemanticProperties.Description="{DynamicResource L_Settings}" />
         </Grid>
 
-        <GraphicsView x:Name="Dial" SemanticProperties.Description="{Binding DialDescription}" />
-        <ActivityIndicator x:Name="Busy" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+        <GraphicsView x:Name="Dial" Grid.Row="1" SemanticProperties.Description="{Binding DialDescription}" />
+        <ActivityIndicator x:Name="Busy" Grid.Row="1" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
                            Color="{StaticResource Accent}" WidthRequest="36" HeightRequest="36"
                            HorizontalOptions="End" VerticalOptions="Start" InputTransparent="True" />
 
-        <ScrollView x:Name="Panel" SafeAreaEdges="None">
+        <ScrollView x:Name="Panel" Grid.Row="2" SafeAreaEdges="None">
             <VerticalStackLayout Spacing="10" Padding="0,0,0,12">
 
                 <Border Style="{StaticResource Card}" IsVisible="{Binding HasMessage}" Stroke="{StaticResource Accent}" StrokeThickness="1">

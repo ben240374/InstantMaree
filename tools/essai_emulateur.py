@@ -64,6 +64,21 @@ def lancer():
     adb("shell", "am", "force-stop", PAQUET)
     adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
 
+def bornes(motif):
+    return list(map(int, re.findall(r"-?\d+", trouver(motif, essais=30).get("bounds"))))
+
+def verifier_disposition(port, couche=False):
+    """L'en-tête, le cadran et les détails ne doivent jamais se chevaucher."""
+    cadran = bornes(rf"^{port}\. ")
+    entete = bornes(rf"^{port}  ")
+    details = bornes(r"^(Marée|Tide)$")
+    if couche:
+        correct = cadran[2] <= entete[0] and cadran[2] <= details[0] and entete[3] <= details[1]
+    else:
+        correct = entete[3] <= cadran[1] and cadran[3] <= details[1]
+    assert correct, f"éléments superposés : en-tête {entete}, cadran {cadran}, détails {details}"
+    print("disposition correcte", "couchée" if couche else "debout", flush=True)
+
 def parcours():
     # Les boîtes « ne répond pas » de l'écran d'accueil virtuel masqueraient l'application.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
@@ -73,6 +88,7 @@ def parcours():
     lancer()
     trouver(r"^Oostende", essais=40)
     capture("01-accueil")
+    verifier_disposition("Oostende")
     trouver(r"^Oostende\. (Rising|Falling), ≈ \d\.\d m\. HIGH TIDE \d\d:\d\d\. LOW TIDE \d\d:\d\d\.$")
 
     toucher(r"^Settings$")
@@ -120,26 +136,34 @@ def parcours():
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(3)
     capture("08-paysage")
+    verifier_disposition("Saint-Malo", couche=True)
     adb("shell", "settings", "put", "system", "user_rotation", "0")
 
-    adb("shell", "wm", "size", "1200x1920")
-    adb("shell", "wm", "density", "240")
-    time.sleep(3)
-    lancer()
-    trouver(r"^Saint-Malo\. ", essais=30)
-    capture("09-tablette")
-    adb("shell", "settings", "put", "system", "user_rotation", "1")
-    time.sleep(3)
-    capture("10-tablette-paysage")
-    adb("shell", "settings", "put", "system", "user_rotation", "0")
+    # Plusieurs démarrages à froid : la disposition doit être bonne à chaque fois.
+    for _ in range(4):
+        lancer()
+        time.sleep(3)
+        verifier_disposition("Saint-Malo")
+
+    for nom, taille, couche in (("09-tablette", "1200x1920", False), ("10-tablette-paysage", "1920x1200", True)):
+        adb("shell", "wm", "size", taille)
+        adb("shell", "wm", "density", "240")
+        time.sleep(3)
+        lancer()
+        time.sleep(3)
+        verifier_disposition("Saint-Malo", couche)
+        capture(nom)
+
     adb("shell", "wm", "size", "reset")
     adb("shell", "wm", "density", "reset")
+    time.sleep(3)
 
     # Sans réseau : la copie locale doit suffire après un redémarrage de l'application.
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
     time.sleep(3)
     lancer()
     trouver(r"^Saint-Malo\. .*MARÉE HAUTE \d\d:\d\d", essais=30)
+    verifier_disposition("Saint-Malo")
     capture("11-hors-ligne")
 
     # Un port jamais téléchargé, sans réseau : un message, pas de plantage.

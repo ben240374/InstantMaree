@@ -56,22 +56,25 @@ public partial class MainPage : ContentPage
         if (width > 0 && height > 0 && _arranged != (width, height))
         {
             _arranged = (width, height);
-            Arrange(width, height);
+
+            // Jamais pendant la mise en page en cours : elle garderait les anciennes positions.
+            Dispatcher.Dispatch(() =>
+            {
+                if (_arranged == (width, height))
+                {
+                    Arrange(width, height);
+                }
+            });
         }
     }
 
     /// <summary>Debout : en-tête, cadran, détails. Couché : le cadran à gauche, le reste à droite.</summary>
     private void Arrange(double width, double height)
     {
-        Root.RowDefinitions.Clear();
-        Root.ColumnDefinitions.Clear();
-
         if (width > height)
         {
-            Root.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(Math.Min(height, width * 0.58))));
-            Root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            Root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            Root.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+            Root.RowDefinitions = [new(GridLength.Auto), new(GridLength.Star)];
+            Root.ColumnDefinitions = [new(new GridLength(Math.Min(height, width * 0.58))), new(GridLength.Star)];
             Place(Dial, row: 0, column: 0, rowSpan: 2);
             Place(Busy, row: 0, column: 0);
             Place(Header, row: 0, column: 1);
@@ -79,15 +82,16 @@ public partial class MainPage : ContentPage
         }
         else
         {
-            Root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            Root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            Root.RowDefinitions.Add(new RowDefinition(new GridLength(Math.Min(width - 24, height * 0.58))));
-            Root.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+            var dial = new GridLength(Math.Min(width - 24, height * 0.58));
+            Root.RowDefinitions = [new(GridLength.Auto), new(dial), new(GridLength.Star)];
+            Root.ColumnDefinitions = [new(GridLength.Star)];
             Place(Header, row: 0, column: 0);
             Place(Dial, row: 1, column: 0);
             Place(Busy, row: 1, column: 0);
             Place(Panel, row: 2, column: 0);
         }
+
+        (Root as IView).InvalidateMeasure();
     }
 
     private static void Place(View view, int row, int column, int rowSpan = 1)
