@@ -33,6 +33,11 @@ def elements():
 def trouver(motif, essais=8, classe=None, defiler=False):
     for _ in range(essais):
         vus = elements()
+        attendre = next((n for n in vus if n.get("text") == "Wait"), None)
+        if attendre is not None:
+            x, y = centre(attendre)
+            adb("shell", "input", "tap", str(x), str(y))
+            continue
         for n in vus:
             if re.search(motif, n.get("text") or "") or re.search(motif, n.get("content-desc") or ""):
                 if classe is None or n.get("class", "").endswith(classe):
@@ -60,6 +65,9 @@ def lancer():
     adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
 
 def parcours():
+    # Les boîtes « ne répond pas » de l'écran d'accueil virtuel masqueraient l'application.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    adb("shell", "input", "keyevent", "BACK")
     adb("install", "-r", APK)
     adb("logcat", "-c", controle=False)
     lancer()
@@ -154,8 +162,8 @@ except Exception as erreur:
         print(autre)
     raise SystemExit(1)
 finally:
-    journal = adb("logcat", "-d", "-t", "4000", controle=False)
+    journal = adb("logcat", "-d", "-t", "8000", controle=False)
     (SORTIE / "journal.txt").write_text(journal, encoding="utf-8")
     for ligne in journal.splitlines():
-        if re.search(r"FATAL|AndroidRuntime|instantmaree.*(died|crash)|Unhandled|MonoDroid|DOTNET", ligne):
+        if re.search(r"FATAL|E AndroidRuntime|instantmaree.*(died|crash)|Unhandled|MonoDroid|DOTNET", ligne):
             print(ligne)
