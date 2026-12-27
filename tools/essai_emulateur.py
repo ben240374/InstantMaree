@@ -1,0 +1,161 @@
+"""Parcourt l'application sur un appareil Android virtuel et enregistre des captures.
+
+Usage : python essai_emulateur.py InstantMaree.apk dossier_captures
+"""
+import re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APK, SORTIE = sys.argv[1], Path(sys.argv[2])
+PAQUET = "be.barbaix.instantmaree"
+SORTIE.mkdir(parents=True, exist_ok=True)
+
+def adb(*args, binaire=False, controle=True):
+    r = subprocess.run(["adb", *args], capture_output=True, timeout=180)
+    if controle and r.returncode:
+        raise RuntimeError(f"adb {args} : {r.stderr.decode(errors='replace')}")
+    return r.stdout if binaire else r.stdout.decode(errors="replace")
+
+def capture(nom):
+    time.sleep(1.5)
+    (SORTIE / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p", binaire=True))
+    print("capture", nom, flush=True)
+
+def elements():
+    for _ in range(6):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", controle=False)
+        texte = adb("exec-out", "cat", "/sdcard/ui.xml", controle=False)
+        if "<hierarchy" in texte:
+            return list(ET.fromstring(texte[texte.index("<?xml"):]).iter("node"))
+        time.sleep(1)
+    raise RuntimeError("écran illisible")
+
+def trouver(motif, essais=8, classe=None, defiler=False):
+    for _ in range(essais):
+        vus = elements()
+        for n in vus:
+            if re.search(motif, n.get("text") or "") or re.search(motif, n.get("content-desc") or ""):
+                if classe is None or n.get("class", "").endswith(classe):
+                    return n
+        if defiler:
+            faire_defiler()
+        time.sleep(1)
+    visibles = [n.get("text") or n.get("content-desc") for n in vus if n.get("text") or n.get("content-desc")]
+    raise RuntimeError(f"« {motif} » introuvable parmi {visibles}")
+
+def centre(n):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+def toucher(motif, **options):
+    x, y = centre(trouver(motif, **options))
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1.5)
+
+def faire_defiler():
+    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+
+def lancer():
+    adb("shell", "am", "force-stop", PAQUET)
+    adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
+
+def parcours():
+    adb("install", "-r", APK)
+    adb("logcat", "-c", controle=False)
+    lancer()
+    trouver(r"^Oostende", essais=40)
+    capture("01-accueil")
+    trouver(r"^Oostende\. (Rising|Falling), ≈ \d\.\d m\. HIGH TIDE \d\d:\d\d\. LOW TIDE \d\d:\d\d\.$")
+
+    toucher(r"^Settings$")
+    trouver(r"^Language$")
+    toucher(r"^English$")
+    toucher(r"^Français$")
+    trouver(r"^Langue$")
+    capture("02-reglages")
+
+    # Clé de démonstration publiée dans la documentation d'api-maree.fr (quelques ports).
+    champ = next(n for n in elements() if n.get("class", "").endswith("EditText") and n.get("password") == "true")
+    x, y = centre(champ)
+    adb("shell", "input", "tap", str(x), str(y))
+    adb("shell", "input", "text", "cle-fausse")
+    adb("shell", "input", "keyevent", "BACK")
+    toucher(r"^Enregistrer et tester$")
+    trouver(r"clé api-maree\.fr est refusée", essais=30)
+    capture("03-cle-refusee")
+    adb("shell", "input", "tap", str(x), str(y))
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+    adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 12)
+    adb("shell", "input", "text", "0" * 32)
+    adb("shell", "input", "keyevent", "BACK")
+    toucher(r"^Enregistrer et tester$")
+    trouver(r"^Clé acceptée", essais=30)
+
+    trouver(r"^Offrir un café", defiler=True)
+    capture("04-a-propos")
+    trouver(r"^Sources des données", defiler=True)
+    faire_defiler()
+    capture("05-sources")
+    adb("shell", "input", "keyevent", "BACK")
+
+    toucher(r"^Oostende  ")
+    trouver(r"^Nieuwpoort$")
+    capture("06-ports")
+    champ = next(n for n in elements() if n.get("class", "").endswith("EditText") or "SearchView" in n.get("class", ""))
+    x, y = centre(champ)
+    adb("shell", "input", "tap", str(x), str(y))
+    adb("shell", "input", "text", "malo")
+    toucher(r"^Saint-Malo$")
+    trouver(r"^Saint-Malo\. .*MARÉE HAUTE \d\d:\d\d", essais=30)
+    toucher(r"^Ajouter ou retirer des favoris$")
+    capture("07-saint-malo")
+
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    time.sleep(3)
+    capture("08-paysage")
+    adb("shell", "settings", "put", "system", "user_rotation", "0")
+
+    adb("shell", "wm", "size", "1200x1920")
+    adb("shell", "wm", "density", "240")
+    time.sleep(3)
+    lancer()
+    trouver(r"^Saint-Malo\. ", essais=30)
+    capture("09-tablette")
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    time.sleep(3)
+    capture("10-tablette-paysage")
+    adb("shell", "settings", "put", "system", "user_rotation", "0")
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
+
+    # Sans réseau : la copie locale doit suffire après un redémarrage de l'application.
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    time.sleep(3)
+    lancer()
+    trouver(r"^Saint-Malo\. .*MARÉE HAUTE \d\d:\d\d", essais=30)
+    capture("11-hors-ligne")
+
+    # Un port jamais téléchargé, sans réseau : un message, pas de plantage.
+    toucher(r"^Saint-Malo  ")
+    toucher(r"^Aber Wrac", defiler=True)
+    trouver(r"^Pas de connexion", essais=30)
+    capture("12-sans-donnees")
+    assert adb("shell", "pidof", PAQUET).strip(), "l'application ne tourne plus"
+
+try:
+    parcours()
+    print("Parcours réussi.")
+except Exception as erreur:
+    print("ÉCHEC :", erreur)
+    try:
+        capture("99-echec")
+    except Exception as autre:
+        print(autre)
+    raise SystemExit(1)
+finally:
+    journal = adb("logcat", "-d", "-t", "4000", controle=False)
+    (SORTIE / "journal.txt").write_text(journal, encoding="utf-8")
+    for ligne in journal.splitlines():
+        if re.search(r"FATAL|AndroidRuntime|instantmaree.*(died|crash)|Unhandled|MonoDroid|DOTNET", ligne):
+            print(ligne)

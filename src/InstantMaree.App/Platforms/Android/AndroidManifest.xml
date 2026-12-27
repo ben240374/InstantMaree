@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- Pas de sauvegarde automatique : la clé api-maree.fr est chiffrée avec une clé
+       propre à l'appareil, illisible une fois restaurée ailleurs. -->
+  <application android:allowBackup="false"
+               android:icon="@mipmap/appicon"
+               android:roundIcon="@mipmap/appicon_round"
+               android:supportsRtl="true"
+               android:usesCleartextTraffic="false" />
+
+  <uses-permission android:name="android.permission.INTERNET" />
+
+  <!-- Depuis Android 11, il faut déclarer ce qu'on veut ouvrir : navigateur et messagerie. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="https" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SENDTO" />
+      <data android:scheme="mailto" />
+    </intent>
+  </queries>
+
+</manifest>

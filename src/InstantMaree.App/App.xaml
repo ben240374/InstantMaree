@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="InstantMaree.App.App">
+    <Application.Resources>
+
+        <Color x:Key="PageTop">#13233C</Color>
+        <Color x:Key="PageBottom">#0B1524</Color>
+        <Color x:Key="CardColor">#1A2E4A</Color>
+        <Color x:Key="Accent">#F7A824</Color>
+        <Color x:Key="Aqua">#5FD3C8</Color>
+        <Color x:Key="Muted">#9FBBC8</Color>
+
+        <LinearGradientBrush x:Key="PageBackground" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#13233C" Offset="0" />
+            <GradientStop Color="#0B1524" Offset="1" />
+        </LinearGradientBrush>
+
+        <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+            <Setter Property="Background" Value="{StaticResource PageBackground}" />
+            <Setter Property="SafeAreaEdges" Value="All" />
+        </Style>
+
+        <Style TargetType="Label">
+            <Setter Property="FontFamily" Value="Medium" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextColor" Value="White" />
+        </Style>
+
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontFamily" Value="Medium" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="{StaticResource Muted}" />
+        </Style>
+
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontFamily" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextColor" Value="{StaticResource Aqua}" />
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource CardColor}" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="FontFamily" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextColor" Value="#13233C" />
+            <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="BackgroundColor" Value="#2A4568" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="ImageButton">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="HeightRequest" Value="48" />
+            <Setter Property="Padding" Value="11" />
+            <Setter Property="Aspect" Value="AspectFit" />
+        </Style>
+
+    </Application.Resources>
+</Application>

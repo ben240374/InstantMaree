@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Le calcul des marées et la géométrie du cadran : aucune dépendance à Android,
+       donc entièrement testable sur un PC. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\belgique.csv" LogicalName="belgique.csv" />
+    <EmbeddedResource Include="Data\ports.csv" LogicalName="ports.csv" />
+  </ItemGroup>
+
+</Project>

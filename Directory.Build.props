@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Benoît Barbaix</Authors>
+    <Company>BNoITDev</Company>
+    <Copyright>© 2026 Benoît Barbaix</Copyright>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NeutralLanguage>fr</NeutralLanguage>
+  </PropertyGroup>
+</Project>

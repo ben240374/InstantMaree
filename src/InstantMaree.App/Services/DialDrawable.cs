@@ -1,0 +1,112 @@
+using InstantMaree.Core;
+using GraphicsFont = Microsoft.Maui.Graphics.Font;
+
+namespace InstantMaree.App.Services;
+
+/// <summary>Trace sur l'écran les éléments calculés par DialScene.</summary>
+public sealed class DialDrawable : IDrawable
+{
+    private static readonly GraphicsFont Medium = new("Montserrat-Medium.ttf");
+    private static readonly GraphicsFont SemiBold = new("Montserrat-SemiBold.ttf");
+    private static readonly GraphicsFont Bold = new("Montserrat-Bold.ttf");
+
+    public TideClock? Clock { get; set; }
+
+    public TidePort Port { get; set; } = PortCatalog.Default;
+
+    public DialLabels? Labels { get; set; }
+
+    public void Draw(ICanvas canvas, RectF area)
+    {
+        if (Labels is null)
+        {
+            return;
+        }
+
+        canvas.Antialias = true;
+
+        foreach (var shape in DialScene.Build(Clock, area.Width, area.Height, Port.TimeZone, Port.HeightDecimals, Labels))
+        {
+            canvas.SaveState();
+            Draw(canvas, shape);
+            canvas.RestoreState();
+        }
+    }
+
+    private static void Draw(ICanvas canvas, DialShape shape)
+    {
+        switch (shape)
+        {
+            case DialDisc disc:
+                var (x, y, r) = ((float)disc.X, (float)disc.Y, (float)disc.Radius);
+
+                if (disc.Top == disc.Bottom && disc.Middle is null)
+                {
+                    canvas.FillColor = Color.FromArgb(disc.Top);
+                }
+                else
+                {
+                    canvas.SetFillPaint(Gradient(disc.Top, disc.Middle, disc.Bottom, disc.Diagonal), new RectF(x - r, y - r, 2 * r, 2 * r));
+                }
+
+                canvas.FillCircle(x, y, r);
+                break;
+
+            case DialSea sea:
+                var clip = new PathF();
+                clip.AppendCircle((float)sea.ClipX, (float)sea.ClipY, (float)sea.ClipRadius);
+                canvas.ClipPath(clip);
+
+                var path = new PathF();
+                path.MoveTo((float)sea.Points[0].X, (float)sea.Points[0].Y);
+
+                foreach (var point in sea.Points.Skip(1))
+                {
+                    path.LineTo((float)point.X, (float)point.Y);
+                }
+
+                path.Close();
+                canvas.Alpha = (float)sea.Opacity;
+
+                var top = (float)sea.Points.Min(point => point.Y);
+                var bottom = (float)(sea.ClipY + sea.ClipRadius);
+                canvas.SetFillPaint(Gradient(sea.Top, null, sea.Bottom, false),
+                    new RectF((float)(sea.ClipX - sea.ClipRadius), top, (float)(2 * sea.ClipRadius), bottom - top));
+                canvas.FillPath(path);
+                break;
+
+            case DialLine line:
+                canvas.StrokeColor = Color.FromArgb(line.Color).WithAlpha((float)line.Opacity);
+                canvas.StrokeSize = (float)line.Width;
+                canvas.StrokeLineCap = LineCap.Round;
+                canvas.DrawLine((float)line.X1, (float)line.Y1, (float)line.X2, (float)line.Y2);
+                break;
+
+            case DialText text:
+                canvas.Font = text.Weight switch
+                {
+                    DialWeight.Bold => Bold,
+                    DialWeight.SemiBold => SemiBold,
+                    _ => Medium,
+                };
+                canvas.FontSize = (float)text.Size;
+                canvas.FontColor = Color.FromArgb(text.Color).WithAlpha((float)text.Opacity);
+                canvas.DrawString(text.Value, (float)text.X, (float)text.Y, HorizontalAlignment.Center);
+                break;
+        }
+    }
+
+    private static LinearGradientPaint Gradient(string top, string? middle, string bottom, bool diagonal)
+    {
+        List<PaintGradientStop> stops = [new(0, Color.FromArgb(top))];
+
+        if (middle is not null)
+        {
+            stops.Add(new(0.5f, Color.FromArgb(middle)));
+        }
+
+        stops.Add(new(1, Color.FromArgb(bottom)));
+
+        return new LinearGradientPaint([.. stops], new Point(0, 0), new Point(diagonal ? 1 : 0, 1));
+    }
+}

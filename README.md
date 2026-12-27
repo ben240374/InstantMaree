@@ -1,0 +1,60 @@
+# Instant Marée
+
+La marée du moment, en un coup d'œil : une horloge des marées pour Android.
+
+- **En haut**, la prochaine marée haute ; **en bas**, la prochaine marée basse, avec leur heure et leur hauteur.
+- **L'aiguille** descend à droite et remonte à gauche. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes.
+- **Le niveau de la mer** monte et descend dans le cadran.
+- Coefficient de marée pour les ports français.
+- Ports favoris, affichage téléphone et tablette, portrait et paysage.
+- Français, anglais, allemand, néerlandais, espagnol, italien.
+
+> Prédictions indicatives, sans l'effet du vent ni de la pression. **Ne pas utiliser pour la navigation.**
+
+## Ports et données
+
+| Pays | Ports | Source |
+| --- | --- | --- |
+| Belgique | Nieuwpoort, Oostende, Blankenberge, Zeebrugge | Tables officielles embarquées, sans réseau ni clé, jusqu'à fin 2027 |
+| France | 139 ports et sites, de Dunkerque à Saint-Jean-de-Luz | [api-maree.fr](https://api-maree.fr), avec une clé personnelle |
+
+Pour la France, chacun crée son compte sur api-maree.fr et saisit sa clé dans les réglages. Elle est chiffrée sur l'appareil. Les marées des 30 jours suivants sont gardées en mémoire pour fonctionner sans réseau.
+
+## Compiler
+
+Il faut le SDK .NET 11, la charge de travail `maui-android` et Visual Studio 2026 (18.12 ou plus récent) si l'on veut l'éditeur.
+
+```
+dotnet run --project tests/InstantMaree.Tests
+dotnet publish src/InstantMaree.App -f net11.0-android -c Release
+```
+
+- `src/InstantMaree.Core` : calcul des marées et géométrie du cadran, sans dépendance à Android.
+- `src/InstantMaree.App` : l'application .NET MAUI.
+- `tests/InstantMaree.Tests` : les tests, sans bibliothèque externe.
+- `tools` : extraction des tables belges et essai sur appareil virtuel.
+
+### Mettre à jour les marées belges (une fois par an)
+
+Télécharger les PDF « Getijtafels » (édition LAT) de la Vlaamse Hydrografie, puis :
+
+```
+pip install pdfplumber
+python tools/extraire_tables_belges.py 2027.pdf 2028.pdf --depuis 2027-12-25 --sortie src/InstantMaree.Core/Data/belgique.csv
+```
+
+Le script contrôle chaque marée et s'arrête à la moindre anomalie.
+
+### Signature
+
+L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les secrets `KEYSTORE_BASE64`, `KEYSTORE_ALIAS` et `KEYSTORE_PASSWORD` sont définis dans le dépôt.
+
+## Crédits
+
+- Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie ».
+- France : données de marée fournies par [api-maree.fr](https://api-maree.fr/) sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations REFMAR (Shom et producteurs partenaires, Licence Ouverte 2.0) : [RONIM](https://doi.org/10.17183/REFMAR#RONIM), [partenaires](https://doi.org/10.17183/REFMAR#PARTENAIRES). Hauteurs arrondies à l'affichage.
+- Police Montserrat, licence [SIL OFL](docs/OFL-Montserrat.txt).
+
+## Licence
+
+[MIT](LICENSE) — © 2026 Benoît Barbaix (BNoITDev). Le projet est indépendant des organismes cités.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests sans bibliothèque externe : « dotnet run » dans ce dossier.
+       Le code de sortie est non nul si un test échoue. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\InstantMaree.Core\InstantMaree.Core.csproj" />
+  </ItemGroup>
+
+</Project>

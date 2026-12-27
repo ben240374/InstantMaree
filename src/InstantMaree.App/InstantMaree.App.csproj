@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net11.0-android</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>InstantMaree.App</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultMauiItems>true</EnableDefaultMauiItems>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+    <ApplicationTitle>Instant Marée</ApplicationTitle>
+    <ApplicationId>be.barbaix.instantmaree</ApplicationId>
+    <!-- Numéro affiché, puis code de version Android (un entier qui augmente à chaque publication). -->
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <!-- Android 7.0, le minimum de .NET 11. -->
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#13233C" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#13233C" BaseSize="160,160" />
+    <MauiImage Include="Resources\Images\*" />
+    <MauiImage Update="Resources\Images\developer_badge.png" BaseSize="64,64" />
+    <MauiImage Update="Resources\Images\qr_latest.svg" BaseSize="96,96" />
+    <MauiFont Include="Resources\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InstantMaree.Core\InstantMaree.Core.csproj" />
+  </ItemGroup>
+
+</Project>

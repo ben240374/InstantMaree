@@ -1,0 +1,177 @@
+using System.Globalization;
+using InstantMaree.Core;
+
+namespace InstantMaree.App.Services;
+
+public sealed record AppLanguage(string Code, string Name, CultureInfo Culture);
+
+/// <summary>
+/// Traductions. Une table en C# plutôt que des .resx : une langue de plus tient en
+/// une colonne. Les vues lisent {DynamicResource L_...}, mis à jour dès que la langue
+/// change ; le code appelle Get().
+/// </summary>
+public static class Localizer
+{
+    private const string LanguageKey = "language";
+
+    /// <summary>L'ordre est celui des colonnes de la table.</summary>
+    public static IReadOnlyList<AppLanguage> Languages { get; } =
+    [
+        new("fr", "Français", CultureInfo.GetCultureInfo("fr-BE")),
+        new("en", "English", CultureInfo.GetCultureInfo("en-GB")),
+        new("de", "Deutsch", CultureInfo.GetCultureInfo("de-DE")),
+        new("nl", "Nederlands", CultureInfo.GetCultureInfo("nl-BE")),
+        new("es", "Español", CultureInfo.GetCultureInfo("es-ES")),
+        new("it", "Italiano", CultureInfo.GetCultureInfo("it-IT")),
+    ];
+
+    private static readonly Dictionary<string, string[]> Table = new(StringComparer.Ordinal)
+    {
+        ["HighTide"] = ["MARÉE HAUTE", "HIGH TIDE", "HOCHWASSER", "HOOGWATER", "PLEAMAR", "ALTA MAREA"],
+        ["LowTide"] = ["MARÉE BASSE", "LOW TIDE", "NIEDRIGWASSER", "LAAGWATER", "BAJAMAR", "BASSA MAREA"],
+        ["Coef"] = ["coef.", "coef.", "Koeff.", "coëff.", "coef.", "coeff."],
+
+        ["Tide"] = ["Marée", "Tide", "Tide", "Getij", "Marea", "Marea"],
+        ["Rising"] = ["Montante", "Rising", "Steigend", "Stijgend", "Subiendo", "Crescente"],
+        ["Falling"] = ["Descendante", "Falling", "Fallend", "Dalend", "Bajando", "Calante"],
+        ["Height"] = ["Hauteur estimée", "Estimated height", "Geschätzte Höhe", "Geschatte hoogte", "Altura estimada", "Altezza stimata"],
+        ["HighIn"] = ["Marée haute dans", "High tide in", "Hochwasser in", "Hoogwater over", "Pleamar en", "Alta marea tra"],
+        ["LowIn"] = ["Marée basse dans", "Low tide in", "Niedrigwasser in", "Laagwater over", "Bajamar en", "Bassa marea tra"],
+        ["MyPorts"] = ["Mes ports", "My ports", "Meine Häfen", "Mijn havens", "Mis puertos", "I miei porti"],
+        ["Shown"] = ["affiché", "shown", "angezeigt", "getoond", "en pantalla", "mostrato"],
+        ["AllPorts"] = ["Choisir un port", "Choose a port", "Hafen wählen", "Haven kiezen", "Elegir un puerto", "Scegli un porto"],
+        ["Belgium"] = ["Belgique", "Belgium", "Belgien", "België", "Bélgica", "Belgio"],
+        ["France"] = ["France", "France", "Frankreich", "Frankrijk", "Francia", "Francia"],
+        ["Search"] = ["Rechercher un port", "Search for a port", "Hafen suchen", "Haven zoeken", "Buscar un puerto", "Cerca un porto"],
+        ["Favorite"] = ["Ajouter ou retirer des favoris", "Add to or remove from favourites", "Favorit hinzufügen oder entfernen", "Toevoegen aan of verwijderen uit favorieten", "Añadir o quitar de favoritos", "Aggiungi o rimuovi dai preferiti"],
+        ["Settings"] = ["Réglages", "Settings", "Einstellungen", "Instellingen", "Ajustes", "Impostazioni"],
+        ["Disclaimer"] =
+        [
+            "Prédictions indicatives, sans l'effet du vent ni de la pression. Ne pas utiliser pour la navigation.",
+            "Indicative predictions, without the effect of wind or pressure. Not for navigation.",
+            "Unverbindliche Vorhersagen ohne Wind- und Luftdruckeinfluss. Nicht für die Navigation.",
+            "Indicatieve voorspellingen, zonder invloed van wind of luchtdruk. Niet voor navigatie.",
+            "Predicciones orientativas, sin el efecto del viento ni de la presión. No usar para la navegación.",
+            "Previsioni indicative, senza l'effetto di vento e pressione. Non usare per la navigazione.",
+        ],
+
+        ["Language"] = ["Langue", "Language", "Sprache", "Taal", "Idioma", "Lingua"],
+        ["FranceData"] = ["Marées françaises", "French tides", "Französische Gezeiten", "Franse getijden", "Mareas francesas", "Maree francesi"],
+        ["KeyHelp"] =
+        [
+            "Les ports français demandent une clé personnelle api-maree.fr. Crée un compte sur le site, copie ta clé, puis colle-la ici. Elle reste chiffrée sur cet appareil.",
+            "French ports need a personal api-maree.fr key. Create an account on the site, copy your key and paste it here. It stays encrypted on this device.",
+            "Französische Häfen benötigen einen persönlichen Schlüssel von api-maree.fr. Erstelle dort ein Konto, kopiere den Schlüssel und füge ihn hier ein. Er bleibt verschlüsselt auf diesem Gerät.",
+            "Franse havens vragen een persoonlijke sleutel van api-maree.fr. Maak een account aan op de site, kopieer je sleutel en plak hem hier. Hij blijft versleuteld op dit toestel.",
+            "Los puertos franceses necesitan una clave personal de api-maree.fr. Crea una cuenta en el sitio, copia tu clave y pégala aquí. Se guarda cifrada en este dispositivo.",
+            "I porti francesi richiedono una chiave personale di api-maree.fr. Crea un account sul sito, copia la chiave e incollala qui. Resta cifrata su questo dispositivo.",
+        ],
+        ["KeyPlaceholder"] = ["Clé api-maree.fr", "api-maree.fr key", "api-maree.fr-Schlüssel", "api-maree.fr-sleutel", "Clave de api-maree.fr", "Chiave api-maree.fr"],
+        ["KeySave"] = ["Enregistrer et tester", "Save and test", "Speichern und testen", "Opslaan en testen", "Guardar y probar", "Salva e prova"],
+        ["KeyGet"] = ["Ouvrir api-maree.fr", "Open api-maree.fr", "api-maree.fr öffnen", "api-maree.fr openen", "Abrir api-maree.fr", "Apri api-maree.fr"],
+        ["KeyTesting"] = ["Test en cours…", "Testing…", "Wird getestet…", "Bezig met testen…", "Probando…", "Verifica in corso…"],
+        ["KeyOk"] = ["Clé acceptée : les ports français sont disponibles.", "Key accepted: French ports are available.", "Schlüssel akzeptiert: Die französischen Häfen sind verfügbar.", "Sleutel aanvaard: de Franse havens zijn beschikbaar.", "Clave aceptada: los puertos franceses están disponibles.", "Chiave accettata: i porti francesi sono disponibili."],
+        ["KeyRemoved"] = ["Clé effacée.", "Key deleted.", "Schlüssel gelöscht.", "Sleutel gewist.", "Clave eliminada.", "Chiave eliminata."],
+
+        ["ErrMissingKey"] = ["Ce port français demande ta clé api-maree.fr. Ajoute-la dans les réglages.", "This French port needs your api-maree.fr key. Add it in the settings.", "Dieser französische Hafen benötigt deinen api-maree.fr-Schlüssel. Füge ihn in den Einstellungen hinzu.", "Deze Franse haven vraagt je api-maree.fr-sleutel. Voeg hem toe in de instellingen.", "Este puerto francés necesita tu clave de api-maree.fr. Añádela en los ajustes.", "Questo porto francese richiede la tua chiave api-maree.fr. Aggiungila nelle impostazioni."],
+        ["ErrInvalidKey"] = ["La clé api-maree.fr est refusée. Vérifie-la dans les réglages.", "The api-maree.fr key was rejected. Check it in the settings.", "Der api-maree.fr-Schlüssel wurde abgelehnt. Prüfe ihn in den Einstellungen.", "De api-maree.fr-sleutel wordt geweigerd. Controleer hem in de instellingen.", "La clave de api-maree.fr ha sido rechazada. Compruébala en los ajustes.", "La chiave api-maree.fr è stata rifiutata. Controllala nelle impostazioni."],
+        ["ErrQuota"] = ["Trop de demandes à api-maree.fr. Réessaie dans une heure.", "Too many requests to api-maree.fr. Try again in an hour.", "Zu viele Anfragen an api-maree.fr. Versuche es in einer Stunde erneut.", "Te veel aanvragen bij api-maree.fr. Probeer het over een uur opnieuw.", "Demasiadas solicitudes a api-maree.fr. Inténtalo de nuevo en una hora.", "Troppe richieste ad api-maree.fr. Riprova tra un'ora."],
+        ["ErrNetwork"] = ["Pas de connexion : impossible de télécharger les marées de ce port.", "No connection: this port's tides cannot be downloaded.", "Keine Verbindung: Die Gezeiten dieses Hafens können nicht geladen werden.", "Geen verbinding: de getijden van deze haven kunnen niet worden opgehaald.", "Sin conexión: no se pueden descargar las mareas de este puerto.", "Nessuna connessione: impossibile scaricare le maree di questo porto."],
+        ["ErrService"] = ["api-maree.fr répond mal pour l'instant. Réessaie plus tard.", "api-maree.fr is not responding properly. Try again later.", "api-maree.fr antwortet derzeit nicht richtig. Versuche es später erneut.", "api-maree.fr antwoordt momenteel niet goed. Probeer het later opnieuw.", "api-maree.fr no responde bien por ahora. Inténtalo más tarde.", "api-maree.fr al momento non risponde correttamente. Riprova più tardi."],
+        ["ErrOutOfRange"] = ["Pas de marées pour la date du jour. Vérifie la date de l'appareil ou installe la dernière version de l'application.", "No tides for today's date. Check the device's date or install the latest version of the app.", "Keine Gezeiten für das heutige Datum. Prüfe das Gerätedatum oder installiere die neueste Version der App.", "Geen getijden voor vandaag. Controleer de datum van het toestel of installeer de nieuwste versie van de app.", "No hay mareas para la fecha de hoy. Comprueba la fecha del dispositivo o instala la última versión de la aplicación.", "Nessuna marea per la data odierna. Controlla la data del dispositivo o installa l'ultima versione dell'app."],
+        ["Offline"] = ["Mise à jour impossible : marées gardées en mémoire.", "Update failed: showing saved tides.", "Aktualisierung nicht möglich: gespeicherte Gezeiten.", "Bijwerken mislukt: opgeslagen getijden.", "No se pudo actualizar: mareas guardadas.", "Aggiornamento non riuscito: maree salvate."],
+
+        ["About"] = ["À propos", "About", "Über die App", "Over de app", "Acerca de", "Informazioni"],
+        ["Tagline"] = ["La marée du moment, en un coup d'œil.", "The tide right now, at a glance.", "Die Gezeiten im Moment, auf einen Blick.", "Het getij van nu, in één oogopslag.", "La marea del momento, de un vistazo.", "La marea del momento, a colpo d'occhio."],
+        ["Version"] = ["Version", "Version", "Version", "Versie", "Versión", "Versione"],
+        ["DevelopedBy"] = ["Développé par", "Developed by", "Entwickelt von", "Ontwikkeld door", "Desarrollado por", "Sviluppato da"],
+        ["Latest"] = ["Dernière version", "Latest version", "Neueste Version", "Laatste versie", "Última versión", "Ultima versione"],
+        ["Support"] = ["Offrir un café sur Ko-fi", "Buy a coffee on Ko-fi", "Einen Kaffee auf Ko-fi spendieren", "Een koffie trakteren op Ko-fi", "Invitar a un café en Ko-fi", "Offri un caffè su Ko-fi"],
+        ["SourceCode"] = ["Code source", "Source code", "Quellcode", "Broncode", "Código fuente", "Codice sorgente"],
+        ["Sources"] = ["Sources des données", "Data sources", "Datenquellen", "Gegevensbronnen", "Fuentes de los datos", "Fonti dei dati"],
+        ["SourceBelgium"] =
+        [
+            "Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie », Getijtafels 2026 et 2027. Hauteurs au-dessus du LAT.",
+            "Belgium: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 and 2027. Heights above LAT.",
+            "Belgien: „MDK - afdeling Kust - Vlaamse Hydrografie“, Getijtafels 2026 und 2027. Höhen über LAT.",
+            "België: “MDK - afdeling Kust - Vlaamse Hydrografie”, Getijtafels 2026 en 2027. Hoogten boven LAT.",
+            "Bélgica: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 y 2027. Alturas sobre LAT.",
+            "Belgio: «MDK - afdeling Kust - Vlaamse Hydrografie», Getijtafels 2026 e 2027. Altezze sopra LAT.",
+        ],
+        ["SourceFrance"] =
+        [
+            "France : données de marée fournies par api-maree.fr (CC BY 4.0), calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations REFMAR (Shom et partenaires, Licence Ouverte 2.0) : doi.org/10.17183/REFMAR#RONIM et doi.org/10.17183/REFMAR#PARTENAIRES. Hauteurs arrondies.",
+            "France: tide data provided by api-maree.fr (CC BY 4.0), computed from the Ifremer / PREVIMER harmonic constituents (CC BY) and adjusted to REFMAR observations (Shom and partners, Open Licence 2.0): doi.org/10.17183/REFMAR#RONIM and doi.org/10.17183/REFMAR#PARTENAIRES. Heights are rounded.",
+            "Frankreich: Gezeitendaten von api-maree.fr (CC BY 4.0), berechnet aus den harmonischen Komponenten von Ifremer / PREVIMER (CC BY) und an REFMAR-Beobachtungen angepasst (Shom und Partner, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM und doi.org/10.17183/REFMAR#PARTENAIRES. Höhen gerundet.",
+            "Frankrijk: getijgegevens van api-maree.fr (CC BY 4.0), berekend met de harmonische componenten van Ifremer / PREVIMER (CC BY) en afgestemd op REFMAR-waarnemingen (Shom en partners, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM en doi.org/10.17183/REFMAR#PARTENAIRES. Hoogten afgerond.",
+            "Francia: datos de marea de api-maree.fr (CC BY 4.0), calculados con las componentes armónicas de Ifremer / PREVIMER (CC BY) y ajustados a las observaciones REFMAR (Shom y socios, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM y doi.org/10.17183/REFMAR#PARTENAIRES. Alturas redondeadas.",
+            "Francia: dati di marea forniti da api-maree.fr (CC BY 4.0), calcolati dalle componenti armoniche Ifremer / PREVIMER (CC BY) e adattati alle osservazioni REFMAR (Shom e partner, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM e doi.org/10.17183/REFMAR#PARTENAIRES. Altezze arrotondate.",
+        ],
+        ["Method"] =
+        [
+            "Entre deux marées, les hauteurs sont estimées par la règle des douzièmes.",
+            "Between two tides, heights are estimated with the rule of twelfths.",
+            "Zwischen zwei Gezeiten werden die Höhen mit der Zwölftelregel geschätzt.",
+            "Tussen twee getijden worden de hoogten geschat met de twaalfdenregel.",
+            "Entre dos mareas, las alturas se estiman con la regla de los doceavos.",
+            "Tra due maree, le altezze sono stimate con la regola dei dodicesimi.",
+        ],
+    };
+
+    public static event EventHandler? Changed;
+
+    public static AppLanguage Current { get; private set; } = Load();
+
+    public static CultureInfo Culture => Current.Culture;
+
+    public static DialLabels DialLabels => new(Get("HighTide"), Get("LowTide"), Get("Coef"), Culture);
+
+    public static string Get(string key)
+    {
+        for (var i = 0; i < Languages.Count; i++)
+        {
+            if (Languages[i] == Current)
+            {
+                return Table[key][i];
+            }
+        }
+
+        return Table[key][0];
+    }
+
+    public static string CountryName(TideCountry country) => Get(country == TideCountry.Belgium ? "Belgium" : "France");
+
+    public static void Select(AppLanguage language)
+    {
+        if (language == Current)
+        {
+            return;
+        }
+
+        Current = language;
+        Preferences.Default.Set(LanguageKey, language.Code);
+        Publish();
+        Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>Pousse les textes de la langue courante vers les vues.</summary>
+    public static void Publish()
+    {
+        if (Application.Current is not { } app)
+        {
+            return;
+        }
+
+        foreach (var key in Table.Keys)
+        {
+            app.Resources["L_" + key] = Get(key);
+        }
+    }
+
+    /// <summary>La langue choisie, sinon celle de l'appareil, sinon l'anglais.</summary>
+    private static AppLanguage Load()
+    {
+        var code = Preferences.Default.Get(LanguageKey, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        return Languages.FirstOrDefault(language => language.Code == code) ?? Languages[1];
+    }
+}

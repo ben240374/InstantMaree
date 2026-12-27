@@ -1,0 +1,76 @@
+## Fichiers de compilation .NET / MAUI
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+
+## Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.rsuser
+*.VC.db
+*.VC.VC.opendb
+*.psess
+*.vsp
+*.vspx
+*.sap
+*.tmp
+*.cache
+*.ide/
+.idea/
+*.swp
+*~
+
+## Résultats de publication et paquets Android
+[Pp]ublish/
+*.publishsettings
+*.apk
+*.aab
+*.aapt2
+*.dex
+*.ap_
+
+## Signature Android — ne JAMAIS publier une clé de signature.
+## Perdre cette clé empêche toute mise à jour d'une application déjà installée ;
+## la divulguer permet à un tiers de signer une fausse mise à jour à ta place.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.snk
+keystore.properties
+
+## Secrets divers
+appsettings.*.local.json
+secrets.json
+*.env
+.env.*
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+!packages/build/
+project.lock.json
+project.fragment.lock.json
+
+## Divers
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+## Les captures du README doivent être versionnées : on ne les exclut pas.
+!docs/images/*.jpg
+
+## Les manuels PDF sont regeneres a partir du Markdown et attaches aux Releases :
+## les versionner alourdirait l'historique a chaque correction de texte.
+docs/manual/pdf/
+Claude outputs/
+
+Compile.ps1

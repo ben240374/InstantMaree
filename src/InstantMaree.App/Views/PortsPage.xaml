@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:InstantMaree.App.Views"
+             x:Class="InstantMaree.App.Views.PortsPage"
+             Title="{DynamicResource L_AllPorts}">
+    <Grid RowDefinitions="Auto,*" RowSpacing="8" Padding="12,8" MaximumWidthRequest="720">
+        <SearchBar x:Name="Search" Placeholder="{DynamicResource L_Search}" TextChanged="OnSearch"
+                   FontFamily="Medium" TextColor="White" PlaceholderColor="{StaticResource Muted}"
+                   CancelButtonColor="{StaticResource Muted}" />
+        <CollectionView x:Name="List" Grid.Row="1" IsGrouped="True" SelectionMode="None">
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="views:PortGroup">
+                    <Label Text="{Binding Name}" Style="{StaticResource Heading}" Padding="6,12,0,6" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="views:PortItem">
+                    <Grid ColumnDefinitions="*,Auto" Padding="0,3">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPortTapped" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding Name}" FontFamily="SemiBold" VerticalOptions="Center" MinimumHeightRequest="24" />
+                        </Border>
+                        <ImageButton Grid.Column="1" Source="{Binding Icon}" Style="{StaticResource IconButton}"
+                                     Clicked="OnFavorite" SemanticProperties.Description="{DynamicResource L_Favorite}" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InstantMaree.App/InstantMaree.App.csproj" />
+    <Project Path="src/InstantMaree.Core/InstantMaree.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InstantMaree.Tests/InstantMaree.Tests.csproj" />
+  </Folder>
+</Solution>

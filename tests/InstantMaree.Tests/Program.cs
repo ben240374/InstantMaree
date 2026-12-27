@@ -1,0 +1,365 @@
+using System.Globalization;
+using System.Net;
+using System.Security;
+using System.Text;
+using InstantMaree.Core;
+
+var failures = 0;
+var french = CultureInfo.GetCultureInfo("fr-BE");
+var labels = new DialLabels("MARÉE HAUTE", "MARÉE BASSE", "coef.", french);
+
+// Réponse réelle d'api-maree.fr pour Port-en-Bessin (26 au 28 décembre 2026, en UTC).
+const string Sample = """
+    {"site_id":"port-en-bessin","timezone":"UTC","unit":"m","source":{"title":"x"},"data":[
+    {"date":"2026-12-26","extrema":[{"type":"BM","time":"05:11","height":0.975},{"type":"PM","time":"10:39","height":7.29,"coef":98},{"type":"BM","time":"17:35","height":0.564},{"type":"PM","time":"23:15","height":7.161,"coef":97}]},
+    {"date":"2026-12-27","extrema":[{"type":"BM","time":"05:58","height":1.046},{"type":"PM","time":"11:24","height":7.22,"coef":95},{"type":"BM","time":"18:23","height":0.69}]},
+    {"date":"2026-12-28","extrema":[{"type":"PM","time":"00:01","height":7.013,"coef":92},{"type":"BM","time":"06:46","height":1.245}]}]}
+    """;
+
+var bessin = PortCatalog.Find("fr:port-en-bessin")!;
+var events = FrenchTideClient.Parse(Sample);
+
+if (args is ["svg", var folder])
+{
+    RenderSamples(folder);
+    return 0;
+}
+
+await Test("Catalogue : 4 ports belges, 139 français, identifiants uniques", () =>
+{
+    Equal(4, PortCatalog.All.Count(p => p.Country == TideCountry.Belgium));
+    Equal(139, PortCatalog.All.Count(p => p.Country == TideCountry.France));
+    Equal("Oostende", PortCatalog.Default.Name);
+});
+
+await Test("Règle des douzièmes : 1, 3, 6, 9, 11, 12 douzièmes cumulés", () =>
+{
+    double[] expected = [0, 1, 3, 6, 9, 11, 12];
+
+    for (var i = 0; i <= 6; i++)
+    {
+        Near(expected[i] / 12, TwelfthsRule.RangeFraction(i / 6.0));
+    }
+
+    Near(0, TwelfthsRule.RangeFraction(-1));
+    Near(1, TwelfthsRule.RangeFraction(2));
+});
+
+await Test("Lecture de l'API : ordre, types et coefficients", () =>
+{
+    Equal(9, events.Count);
+    Equal(new TideEvent(Utc("2026-12-27T11:24"), 7.22, true, 95), events[5]);
+    Equal(null, events[6].Coefficient);
+    True(events.Zip(events.Skip(1)).All(p => p.First.Time < p.Second.Time));
+});
+
+await Test("Marée descendante : mêmes valeurs que la maquette", () =>
+{
+    var clock = TideClock.At(events, Utc("2026-12-27T14:05"))!;
+    True(!clock.IsRising);
+    Equal("01:01", DialScene.LocalHour(clock.NextHigh.Time, bessin.TimeZone));
+    Equal(92, clock.NextHigh.Coefficient);
+    Equal("19:23", DialScene.LocalHour(clock.NextLow.Time, bessin.TimeZone));
+    Equal("13:34 14:44 15:54 17:03 18:13", Hours(clock.FallingMarks, bessin));
+    Equal("20:19 21:16 22:12 23:08 00:05", Hours(clock.RisingMarks, bessin));
+    Equal("5 4 3 2 1", string.Join(' ', clock.FallingMarks.Select(m => m.Number)));
+    Equal(2, clock.FallingMarks.Count(m => m.IsPast));
+    Near(5.0888, clock.Height, 0.001);
+    Near(69.16, clock.NeedleAngle, 0.01);
+    Equal(new TimeSpan(4, 18, 0), clock.TimeToNext);
+});
+
+await Test("Marée montante : aiguille à gauche, marées suivantes correctes", () =>
+{
+    var clock = TideClock.At(events, Utc("2026-12-27T08:41"))!;
+    True(clock.IsRising);
+    Near(270, clock.NeedleAngle, 0.01);
+    Equal(Utc("2026-12-27T11:24"), clock.NextHigh.Time);
+    Equal(Utc("2026-12-27T18:23"), clock.NextLow.Time);
+    Near(0.5, clock.Level, 0.001);
+    Equal(0, clock.FallingMarks.Count(m => m.IsPast));
+});
+
+await Test("À l'heure exacte d'une marée, le cadran passe à la suivante", () =>
+{
+    var clock = TideClock.At(events, Utc("2026-12-27T11:24"))!;
+    True(!clock.IsRising);
+    Near(0, clock.NeedleAngle);
+    Near(1, clock.Level);
+    Equal(Utc("2026-12-28T00:01"), clock.NextHigh.Time);
+});
+
+await Test("Données insuffisantes ou trouées : aucun cadran plutôt qu'un cadran faux", () =>
+{
+    Equal(null, TideClock.At([], Utc("2026-12-27T12:00")));
+    Equal(null, TideClock.At(events, Utc("2026-12-25T12:00")));
+    Equal(null, TideClock.At(events, Utc("2026-12-28T05:00")));
+    Equal(null, TideClock.At(events.Where((_, i) => i != 5).ToList(), Utc("2026-12-27T08:41")));
+});
+
+await Test("Belgique : cadran cohérent toutes les 10 minutes jusqu'au 31/12/2027 midi, pour les 4 ports", () =>
+{
+    foreach (var port in PortCatalog.All.Where(p => p.Country == TideCountry.Belgium))
+    {
+        var table = BelgianTides.For(port);
+        double? before = null;
+
+        for (var now = Utc("2026-12-27T00:00"); now < Utc("2027-12-31T08:00"); now += TimeSpan.FromMinutes(10))
+        {
+            var clock = TideClock.At(table, now) ?? throw new Exception($"{port.Name} {now} : pas de cadran");
+            True(clock.NextHigh.Time > now && clock.NextLow.Time > now);
+            True(clock.NextHigh.Height > clock.NextLow.Height);
+            True(clock.Level is >= 0 and <= 1);
+
+            // L'aiguille avance toujours, sans saut : jamais plus de 6° en 10 minutes.
+            var advance = before is { } b ? (clock.NeedleAngle - b + 360) % 360 : 1;
+            True(advance is > 0 and < 6, $"{port.Name} {now} : saut de {advance:F1}°");
+            before = clock.NeedleAngle;
+        }
+    }
+});
+
+await Test("Belgique : heures du PDF officiel retrouvées, été et hiver compris", () =>
+{
+    var port = PortCatalog.Default;
+    var table = BelgianTides.For(port);
+    var zone = port.TimeZone;
+    string Day(int month, int day) => string.Join(' ', table
+        .Select(e => (Local: TimeZoneInfo.ConvertTime(e.Time, zone), e.Height, e.IsHigh))
+        .Where(e => (e.Local.Year, e.Local.Month, e.Local.Day) == (2027, month, day))
+        .Select(e => string.Create(CultureInfo.InvariantCulture, $"{(e.IsHigh ? "PM" : "BM")}{e.Local:HH:mm}/{e.Height:F1}")));
+
+    Equal("BM01:33/1.4 PM07:36/4.7 BM14:11/1.0 PM20:16/4.6", Day(1, 1));
+    Equal("PM02:40/5.4 BM08:16/0.6 PM13:56/5.5 BM20:39/0.5", Day(10, 31));
+});
+
+await Test("Fin des tables belges : signalée, pas masquée", async () =>
+{
+    var data = await Repository(new FakeApi(), "k", Utc("2028-01-02T12:00")).Repo.GetAsync(PortCatalog.Default);
+    Equal(TideError.OutOfRange, data.Error);
+});
+
+await Test("France sans clé : aucune requête, message adapté", async () =>
+{
+    var api = new FakeApi();
+    var data = await Repository(api, null, Utc("2026-12-27T14:05")).Repo.GetAsync(bessin);
+    Equal(TideError.MissingKey, data.Error);
+    Equal(0, api.Calls);
+});
+
+await Test("France : clé dans l'en-tête, jamais dans l'adresse ; période dans la fenêtre J±30", async () =>
+{
+    var api = new FakeApi();
+    var data = await Repository(api, " ma-cle ", Utc("2026-12-27T14:05")).Repo.GetAsync(bessin);
+    Equal(TideError.None, data.Error);
+    Equal("Bearer ma-cle", api.Authorization);
+    Equal("https://api-maree.fr/tide-extrema?site=port-en-bessin&from=2026-12-25&to=2027-01-25&tz=UTC", api.Address);
+});
+
+await Test("Copie locale : pas de seconde requête le même jour, relais hors ligne ensuite", async () =>
+{
+    var api = new FakeApi();
+    var (repo, clock) = Repository(api, "k", Utc("2026-12-26T12:00"));
+    await repo.GetAsync(bessin);
+    clock.Now = Utc("2026-12-26T20:00");
+    await repo.GetAsync(bessin);
+    Equal(1, api.Calls);
+
+    clock.Now = Utc("2026-12-27T14:05");
+    api.Failure = new HttpRequestException("hors ligne");
+    var data = await repo.GetAsync(bessin);
+    Equal(2, api.Calls);
+    Equal(TideError.Network, data.Error);
+    True(TideClock.At(data.Events, clock.Now) is not null, "la copie doit rester utilisable");
+});
+
+await Test("Copie locale abîmée : ignorée puis remplacée", async () =>
+{
+    var api = new FakeApi();
+    var (repo, clock) = RepositoryIn(api, "k", Utc("2026-12-27T14:05"), out var folder);
+    Directory.CreateDirectory(folder);
+    File.WriteAllText(Path.Combine(folder, "port-en-bessin.json"), "{ pas du json");
+    Equal(TideError.None, (await repo.GetAsync(bessin)).Error);
+    Equal(1, api.Calls);
+});
+
+foreach (var (status, body, expected) in new[]
+{
+    (HttpStatusCode.Unauthorized, """{"error":"invalid_api_key"}""", TideError.InvalidKey),
+    (HttpStatusCode.TooManyRequests, "", TideError.Quota),
+    (HttpStatusCode.InternalServerError, "", TideError.Service),
+    (HttpStatusCode.OK, "<html>panne</html>", TideError.Service),
+    (HttpStatusCode.OK, """{"timezone":"UTC","data":[{"date":"2026-12-27","extrema":[{"type":"??","time":"01:00","height":1}]}]}""", TideError.Service),
+})
+{
+    await Test($"Erreur de l'API {(int)status} → {expected}", async () =>
+    {
+        var api = new FakeApi { Status = status, Body = body };
+        Equal(expected, (await Repository(api, "k", Utc("2026-12-27T14:05")).Repo.GetAsync(bessin)).Error);
+    });
+}
+
+await Test("Clé contenant un retour à la ligne : refusée sans plantage", async () =>
+    Equal(TideError.InvalidKey, (await Repository(new FakeApi(), "a\nb", Utc("2026-12-27T14:05")).Repo.GetAsync(bessin)).Error));
+
+await Test("Cadran : tout reste dans la surface, à toutes les tailles", () =>
+{
+    var clock = TideClock.At(events, Utc("2026-12-27T14:05"));
+
+    foreach (var (w, h) in new[] { (320.0, 320.0), (1200.0, 700.0), (90.0, 400.0) })
+    {
+        var shapes = DialScene.Build(clock, w, h, bessin.TimeZone, 2, labels);
+        True(shapes.OfType<DialText>().All(t => t.X >= 0 && t.X <= w && t.Y >= 0 && t.Y <= h));
+        Equal(36, shapes.OfType<DialText>().Count());
+        True(shapes.OfType<DialText>().Any(t => t.Value == "7,01 m · coef. 92"));
+    }
+
+    Equal(0, DialScene.Build(clock, 0, 0, bessin.TimeZone, 2, labels).Count);
+    Equal(0, DialScene.Build(null, 300, 300, bessin.TimeZone, 2, labels).OfType<DialText>().Count());
+});
+
+Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
+return failures == 0 ? 0 : 1;
+
+// ---------------------------------------------------------------- Outils
+
+async Task Test(string name, Delegate body)
+{
+    try
+    {
+        if (body.DynamicInvoke() is Task task)
+        {
+            await task;
+        }
+
+        Console.WriteLine($"  ok     {name}");
+    }
+    catch (Exception exception)
+    {
+        failures++;
+        Console.WriteLine($"  ÉCHEC  {name}\n         {(exception.InnerException ?? exception).Message}");
+    }
+}
+
+static void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+    {
+        throw new Exception($"attendu « {expected} », obtenu « {actual} »");
+    }
+}
+
+static void Near(double expected, double actual, double tolerance = 1e-9) =>
+    True(Math.Abs(expected - actual) <= tolerance, $"attendu {expected}, obtenu {actual}");
+
+static void True(bool condition, string message = "condition fausse")
+{
+    if (!condition)
+    {
+        throw new Exception(message);
+    }
+}
+
+static DateTimeOffset Utc(string text) =>
+    DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+static string Hours(IEnumerable<TideMark> marks, TidePort port) =>
+    string.Join(' ', marks.Select(m => DialScene.LocalHour(m.Time, port.TimeZone)));
+
+RepositoryUnderTest RepositoryIn(FakeApi api, string? key, DateTimeOffset now, out string folder)
+{
+    folder = Path.Combine(Path.GetTempPath(), "instantmaree-" + Guid.NewGuid().ToString("N"));
+    var clock = new FakeClock { Now = now };
+    api.DefaultBody = Sample;
+    return new(new TideRepository(new FrenchTideClient(new HttpClient(api)), () => Task.FromResult(key), folder, clock), clock);
+}
+
+RepositoryUnderTest Repository(FakeApi api, string? key, DateTimeOffset now) => RepositoryIn(api, key, now, out _);
+
+void RenderSamples(string folder)
+{
+    Directory.CreateDirectory(folder);
+    var ostend = PortCatalog.Default;
+    var now = Utc("2026-12-27T14:05");
+    var de = new DialLabels("HOCHWASSER", "NIEDRIGWASSER", "Koeff.", CultureInfo.GetCultureInfo("de-DE"));
+    Save("bessin-fr", DialScene.Build(TideClock.At(events, now), 1000, 1000, bessin.TimeZone, 2, labels));
+    Save("oostende-de", DialScene.Build(TideClock.At(BelgianTides.For(ostend), Utc("2027-03-20T09:00")), 1000, 1000, ostend.TimeZone, 1, de));
+    Save("vide", DialScene.Build(null, 1000, 1000, bessin.TimeZone, 2, labels));
+
+    void Save(string name, IReadOnlyList<DialShape> shapes) => File.WriteAllText(Path.Combine(folder, name + ".svg"), ToSvg(shapes, 1000));
+}
+
+static string ToSvg(IReadOnlyList<DialShape> shapes, int size)
+{
+    var svg = new StringBuilder();
+    var id = 0;
+    string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    string Gradient(string top, string? middle, string bottom, bool diagonal)
+    {
+        id++;
+        svg.Append($"<linearGradient id='g{id}' x1='0' y1='0' x2='{(diagonal ? 1 : 0)}' y2='1'><stop offset='0' stop-color='{top}'/>");
+        svg.Append(middle is null ? "" : $"<stop offset='.5' stop-color='{middle}'/>").Append($"<stop offset='1' stop-color='{bottom}'/></linearGradient>");
+        return $"url(#g{id})";
+    }
+
+    foreach (var shape in shapes)
+    {
+        switch (shape)
+        {
+            case DialDisc d:
+                var fill = Gradient(d.Top, d.Middle, d.Bottom, d.Diagonal);
+                svg.Append($"<circle cx='{N(d.X)}' cy='{N(d.Y)}' r='{N(d.Radius)}' fill='{fill}'/>");
+                break;
+            case DialSea s:
+                var sea = Gradient(s.Top, null, s.Bottom, false);
+                svg.Append($"<clipPath id='c{id}'><circle cx='{N(s.ClipX)}' cy='{N(s.ClipY)}' r='{N(s.ClipRadius)}'/></clipPath>");
+                svg.Append($"<polygon clip-path='url(#c{id})' fill='{sea}' opacity='{N(s.Opacity)}' points='{string.Join(' ', s.Points.Select(p => N(p.X) + "," + N(p.Y)))}'/>");
+                break;
+            case DialLine l:
+                svg.Append($"<line x1='{N(l.X1)}' y1='{N(l.Y1)}' x2='{N(l.X2)}' y2='{N(l.Y2)}' stroke='{l.Color}' stroke-width='{N(l.Width)}' stroke-opacity='{N(l.Opacity)}' stroke-linecap='round'/>");
+                break;
+            case DialText t:
+                var weight = t.Weight switch { DialWeight.Bold => 700, DialWeight.SemiBold => 600, _ => 500 };
+                svg.Append($"<text x='{N(t.X)}' y='{N(t.Y)}' font-size='{N(t.Size)}' fill='{t.Color}' font-weight='{weight}' opacity='{N(t.Opacity)}' text-anchor='middle'>{SecurityElement.Escape(t.Value)}</text>");
+                break;
+        }
+    }
+
+    return $"<svg xmlns='http://www.w3.org/2000/svg' width='{size}' height='{size}' font-family='Montserrat'><rect width='100%' height='100%' fill='#13233C'/>{svg}</svg>";
+}
+
+internal sealed record RepositoryUnderTest(TideRepository Repo, FakeClock Clock);
+
+internal sealed class FakeClock : TimeProvider
+{
+    public DateTimeOffset Now { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}
+
+internal sealed class FakeApi : HttpMessageHandler
+{
+    public int Calls { get; private set; }
+
+    public string? Address { get; private set; }
+
+    public string? Authorization { get; private set; }
+
+    public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+
+    public string? Body { get; init; }
+
+    public string DefaultBody { get; set; } = "";
+
+    public Exception? Failure { get; set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Calls++;
+        Address = request.RequestUri!.AbsoluteUri;
+        Authorization = request.Headers.Authorization?.ToString();
+        return Failure is null
+            ? Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Body ?? DefaultBody) })
+            : Task.FromException<HttpResponseMessage>(Failure);
+    }
+}
