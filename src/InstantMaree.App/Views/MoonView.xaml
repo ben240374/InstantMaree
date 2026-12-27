@@ -11,10 +11,7 @@
                 <VerticalStackLayout x:Name="Top" Spacing="8" VerticalOptions="Center">
                     <Label x:Name="DateLabel" Style="{StaticResource PageTitle}" HorizontalTextAlignment="Center" />
                     <Label x:Name="PortLabel" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
-                    <Grid x:Name="Disc" WidthRequest="270" HeightRequest="270" HorizontalOptions="Center" Margin="0,8">
-                        <Image Source="moon_full.png" Aspect="AspectFit" />
-                        <GraphicsView x:Name="ShadowLayer" ZIndex="1" InputTransparent="True" />
-                    </Grid>
+                    <GraphicsView x:Name="Disc" WidthRequest="270" HeightRequest="270" HorizontalOptions="Center" Margin="0,8" InputTransparent="True" />
                     <Label x:Name="PhaseLabel" FontFamily="Bold" FontSize="23" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
 

@@ -67,6 +67,20 @@ def balayer(vers_la_gauche=True):
     adb("shell", "input", "swipe", a if vers_la_gauche else b, y, b if vers_la_gauche else a, y, "200")
     time.sleep(1.5)
 
+def verifier_lune():
+    """La part claire mesurée sur l'écran doit suivre le pourcentage affiché."""
+    from PIL import Image
+    texte = trouver(r"\(\d+ %\)$").get("text")
+    attendu = int(re.search(r"\((\d+) %", texte)[1])
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", next(
+        n for n in elements() if re.search(r"\(\d+ %\)$", n.get("content-desc") or "")).get("bounds")))
+    image = Image.open(SORTIE / "24-lune.png").convert("L")
+    cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, min(x2 - x1, y2 - y1) / 2 * .97
+    points = [image.getpixel((x, y)) for x in range(x1, x2, 6) for y in range(y1, y2, 6) if (x - cx) ** 2 + (y - cy) ** 2 < r * r]
+    mesure = 100 * sum(p > 32 for p in points) / len(points)
+    print(f"Lune : {attendu} % affichés, {mesure:.0f} % clairs à l'écran", flush=True)
+    assert abs(mesure - attendu) < 12, f"ombre de la Lune incorrecte : {mesure:.0f} % au lieu de {attendu} %"
+
 def onglets():
     """Parcourt les écrans par balayage, puis imprime le calendrier."""
     balayer()
@@ -90,6 +104,7 @@ def onglets():
     trouver(r"^Lever de la Lune$")
     trouver(r"\(\d+ %\)$")
     capture("24-lune")
+    verifier_lune()
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(3)
     capture("25-lune-paysage")

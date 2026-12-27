@@ -96,6 +96,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - run: python3 -m pip install --break-system-packages --quiet pillow
+
       - name: Parcours complet
         uses: reactivecircus/android-emulator-runner@v2
         with:
