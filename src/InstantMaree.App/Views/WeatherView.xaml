@@ -3,7 +3,7 @@
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                xmlns:views="clr-namespace:InstantMaree.App.Views"
                x:Class="InstantMaree.App.Views.WeatherView">
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" Padding="12,10,12,0" MaximumWidthRequest="820">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" Padding="12,10,12,0" MaximumWidthRequest="600">
 
         <VerticalStackLayout>
             <Label x:Name="PortLabel" Style="{StaticResource PageTitle}" FontSize="18" HorizontalTextAlignment="Center" />
