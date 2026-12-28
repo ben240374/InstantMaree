@@ -142,14 +142,21 @@ def lancer():
     adb("shell", "am", "force-stop", PAQUET)
     adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
 
-def bornes(motif):
-    return list(map(int, re.findall(r"-?\d+", trouver(motif, essais=30).get("bounds"))))
-
 def verifier_disposition(port, couche=False):
     """L'en-tête, le cadran et les détails ne doivent jamais se chevaucher."""
-    cadran = bornes(rf"^{port}\. ")
-    entete = bornes(rf"^{port}  ")
-    details = bornes(r"^(Marée|Tide)$")
+    # Les trois positions viennent du même relevé : sinon, une rotation en cours fausserait la comparaison.
+    trouver(rf"^{port}\. ", essais=30)
+    for _ in range(10):
+        vus = elements()
+        places = []
+        for motif in (rf"^{port}\. ", rf"^{port}  ", r"^(Marée|Tide)$"):
+            n = next((n for n in vus if re.search(motif, n.get("text") or "") or re.search(motif, n.get("content-desc") or "")), None)
+            places.append(n is not None and list(map(int, re.findall(r"-?\d+", n.get("bounds")))))
+        if all(places):
+            break
+        time.sleep(1)
+    assert all(places), "écran incomplet"
+    cadran, entete, details = places
     if couche:
         correct = cadran[2] <= entete[0] and cadran[2] <= details[0] and entete[3] <= details[1]
     else:
@@ -218,6 +225,7 @@ def parcours():
     capture("08-paysage")
     verifier_disposition("Saint-Malo", couche=True)
     adb("shell", "settings", "put", "system", "user_rotation", "0")
+    time.sleep(4)
 
     # Plusieurs démarrages à froid : la disposition doit être bonne à chaque fois.
     for _ in range(4):
