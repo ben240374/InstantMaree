@@ -18,11 +18,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private TideError _error;
     private DateTimeOffset _loadedAt = DateTimeOffset.MinValue;
     private CancellationTokenSource? _loading;
+    private readonly WeatherRepository _forecasts;
+    private DateTimeOffset _weatherAskedAt = DateTimeOffset.MinValue;
+    private CancellationTokenSource? _weatherLoading;
 
-    public MainViewModel(AppSettings settings, TideRepository tides)
+    public MainViewModel(AppSettings settings, TideRepository tides, WeatherRepository forecasts)
     {
         _settings = settings;
         _tides = tides;
+        _forecasts = forecasts;
         Port = settings.Port;
         ToggleFavoriteCommand = new Command(ToggleFavorite);
         Localizer.Changed += (_, _) => RefreshAll();
@@ -36,6 +40,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>Déclenché quand le port, ses marées ou la langue changent.</summary>
     public event EventHandler? DataChanged;
+
+    /// <summary>Déclenché quand de nouvelles prévisions météo arrivent.</summary>
+    public event EventHandler? WeatherChanged;
+
+    /// <summary>Prévisions du port affiché ; null tant qu'aucune réponse n'est arrivée.</summary>
+    public WeatherData? Weather { get; private set; }
+
+    public WindUnit WindUnit => _settings.WindUnit;
 
     /// <summary>Marées connues du port affiché, triées par heure.</summary>
     public IReadOnlyList<TideEvent> Events => _events;
@@ -59,9 +71,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string HeightText { get => field; private set => Set(ref field, value); } = "–";
 
-    public string NextLabel { get => field; private set => Set(ref field, value); } = "";
-
-    public string NextText { get => field; private set => Set(ref field, value); } = "–";
+    public string WindText { get => field; private set => Set(ref field, value); } = "–";
 
     /// <summary>Description du cadran, lue par TalkBack.</summary>
     public string DialDescription { get => field; private set => Set(ref field, value); } = "";
@@ -87,8 +97,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _settings.Port = port;
         _events = [];
         _error = TideError.None;
+        Weather = null;
         RefreshAll();
         _ = LoadAsync();
+        _ = LoadWeatherAsync();
+    }
+
+    /// <summary>Demande la météo du port affiché ; la copie locale répond si elle a moins d'une heure.</summary>
+    public async Task LoadWeatherAsync()
+    {
+        _weatherLoading?.Cancel();
+        var current = _weatherLoading = new CancellationTokenSource();
+        _weatherAskedAt = DateTimeOffset.UtcNow;
+        WeatherData data;
+
+        try
+        {
+            data = await _forecasts.GetAsync(Port, current.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine(exception);
+            data = new WeatherData([], DateTimeOffset.UtcNow, TideError.Service);
+        }
+
+        if (!current.IsCancellationRequested)
+        {
+            Weather = data;
+            UpdateWind(DateTimeOffset.UtcNow);
+            WeatherChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Relit les marées du port affiché. Un nouvel appel annule le précédent.</summary>
@@ -146,8 +188,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             TrendText = Localizer.Get(clock.IsRising ? "Rising" : "Falling");
             HeightText = "≈ " + clock.Height.ToString("F1", Localizer.Culture) + " m";
-            NextLabel = Localizer.Get(clock.IsRising ? "HighIn" : "LowIn");
-            NextText = Duration(clock.TimeToNext);
             DialDescription =
                 $"{PortName}. {TrendText}, {HeightText}. "
                 + $"{Localizer.Get("HighTide")} {DialScene.LocalHour(clock.NextHigh.Time, Port.TimeZone)}. "
@@ -155,11 +195,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         else
         {
-            TrendText = HeightText = NextText = "–";
-            NextLabel = Localizer.Get("HighIn");
+            TrendText = HeightText = "–";
             DialDescription = PortName;
         }
 
+        UpdateWind(now);
         UpdateMessage();
         DialChanged?.Invoke(this, EventArgs.Empty);
 
@@ -170,7 +210,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             _ = LoadAsync();
         }
+
+        var weatherWait = TimeSpan.FromMinutes(Weather?.Error == TideError.None ? 15 : 5);
+
+        if (_weatherAskedAt != DateTimeOffset.MinValue && (now - _weatherAskedAt).Duration() > weatherWait)
+        {
+            _ = LoadWeatherAsync();
+        }
     }
+
+    private void UpdateWind(DateTimeOffset now) => WindText = Weather?.At(now) is { } hour
+        ? $"{Winds.Convert(hour.Wind, WindUnit)} / {Winds.Convert(hour.Gust, WindUnit)} {Localizer.UnitSymbol(WindUnit)}"
+        : "–";
 
     /// <summary>Réaffiche tout : port, favoris et textes traduits.</summary>
     public void RefreshAll()
@@ -186,13 +237,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ];
         Tick();
         DataChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>« 4 h 18 » ou « 18 min », arrondi à la minute supérieure pour ne jamais afficher 0 trop tôt.</summary>
-    private static string Duration(TimeSpan time)
-    {
-        var minutes = (int)Math.Ceiling(time.TotalMinutes);
-        return minutes >= 60 ? $"{minutes / 60} h {minutes % 60:00}" : $"{minutes} min";
     }
 
     private void ToggleFavorite()

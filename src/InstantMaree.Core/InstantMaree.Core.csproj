@@ -11,6 +11,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Data\belgique.csv" LogicalName="belgique.csv" />
     <EmbeddedResource Include="Data\ports.csv" LogicalName="ports.csv" />
+    <EmbeddedResource Include="Data\saints.csv" LogicalName="saints.csv" />
   </ItemGroup>
 
 </Project>

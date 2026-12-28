@@ -7,12 +7,19 @@ public sealed class AppSettings
 {
     private const string PortKey = "port";
     private const string FavoritesKey = "favorites";
+    private const string WindUnitKey = "wind_unit";
     private const string ApiKeyKey = "api_maree_key";
 
     public TidePort Port
     {
         get => PortCatalog.Find(Preferences.Default.Get(PortKey, PortCatalog.DefaultPortId)) ?? PortCatalog.Default;
         set => Preferences.Default.Set(PortKey, value.Id);
+    }
+
+    public WindUnit WindUnit
+    {
+        get => Enum.TryParse<WindUnit>(Preferences.Default.Get(WindUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : WindUnit.Knots;
+        set => Preferences.Default.Set(WindUnitKey, value.ToString());
     }
 
     public IReadOnlyList<TidePort> Favorites =>

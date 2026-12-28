@@ -12,8 +12,8 @@
     <ApplicationTitle>Instant Marée</ApplicationTitle>
     <ApplicationId>be.barbaix.instantmaree</ApplicationId>
     <!-- Numéro affiché, puis code de version Android (un entier qui augmente à chaque publication). -->
-    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
 
     <!-- Android 7.0, le minimum de .NET 11. -->
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>

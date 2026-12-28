@@ -21,11 +21,19 @@ public sealed record DialSea(IReadOnlyList<(double X, double Y)> Points, string 
 
 public sealed record DialLine(double X1, double Y1, double X2, double Y2, double Width, string Color, double Opacity = 1) : DialShape;
 
-/// <summary>Texte centré sur X ; Y est la ligne de base.</summary>
-public sealed record DialText(string Value, double X, double Y, double Size, string Color, DialWeight Weight, double Opacity = 1) : DialShape;
+/// <summary>Surface pleine, sans rognage.</summary>
+public sealed record DialPolygon(IReadOnlyList<(double X, double Y)> Points, string Color, double Opacity = 1) : DialShape;
+
+/// <summary>Texte centré sur X ; Y est la ligne de base. Il peut pivoter autour de ce point.</summary>
+/// <param name="Angle">Rotation en degrés, dans le sens horaire.</param>
+/// <param name="Halo">Couleur d'un liseré qui détache le texte du fond, s'il en faut un.</param>
+public sealed record DialText(string Value, double X, double Y, double Size, string Color, DialWeight Weight, double Opacity = 1,
+    double Angle = 0, string? Halo = null) : DialShape;
 
 /// <summary>Textes du cadran, déjà traduits.</summary>
-public sealed record DialLabels(string HighTide, string LowTide, string Coefficient, CultureInfo Culture);
+/// <param name="HighIn">« Haute dans {0} » ; les trois suivants sur le même modèle.</param>
+public sealed record DialLabels(string HighTide, string LowTide, string Coefficient, CultureInfo Culture,
+    string HighIn, string HighAgo, string LowIn, string LowAgo);
 
 /// <summary>Géométrie du cadran. Les cotes sont exprimées pour un rayon de 480 puis mises à l'échelle.</summary>
 public static class DialScene
@@ -103,13 +111,7 @@ public static class DialScene
         Text(Hour(clock.NextLow.Time), 0, 384, 64, Orange, DialWeight.Bold);
         Text(Meters(clock.NextLow.Height, heightDecimals), 0, 424, 27, Pale, DialWeight.Medium);
 
-        // L'aiguille : une ombre légère, puis le trait et l'axe.
-        var (tipX, tipY) = At(clock.NeedleAngle, 285);
-        var (tailX, tailY) = At(clock.NeedleAngle + 180, 58);
-        shapes.Add(new DialLine(tailX, tailY + 5 * u, tipX, tipY + 5 * u, 17 * u, "#000000", 0.22));
-        shapes.Add(new DialLine(tailX, tailY, tipX, tipY, 13 * u, White));
-        shapes.Add(new DialDisc(cx, cy, 24 * u, White, null, White));
-        shapes.Add(new DialDisc(cx, cy, 11 * u, Orange, null, Orange));
+        AddNeedle(clock);
 
         return shapes;
 
@@ -128,6 +130,58 @@ public static class DialScene
 
         void Text(string value, double x, double y, double size, string color, DialWeight weight, double opacity = 1) =>
             shapes.Add(new DialText(value, cx + x * u, cy + y * u, size * u, color, weight, opacity));
+
+        // La flèche, dessinée en girouette, et les deux durées écrites le long de sa hampe.
+        // Le côté du haut regarde toujours la pleine mer, celui du bas la basse mer.
+        void AddNeedle(TideClock state)
+        {
+            var angle = state.NeedleAngle;
+
+            // Près de la verticale, la pointe toucherait les titres : la flèche raccourcit un peu.
+            var tilt = Math.Min(Math.Min(angle, 360 - angle), Math.Abs(180 - angle));
+            var scale = 0.925 + 0.075 * Math.Clamp((tilt - 16) / 8, 0, 1);
+            var radians = angle * Math.PI / 180;
+
+            // Repère de la flèche : « along » vers la pointe, « across » en travers.
+            (double X, double Y) Needle(double along, double across, double drop = 0) => (
+                cx + scale * u * (along * Math.Sin(radians) + across * Math.Cos(radians)),
+                cy + scale * u * (across * Math.Sin(radians) - along * Math.Cos(radians)) + drop * u);
+
+            void Polygon(string color, double opacity, double drop, params (double Along, double Across)[] points) =>
+                shapes.Add(new DialPolygon([.. points.Select(p => Needle(p.Along, p.Across, drop))], color, opacity));
+
+            foreach (var (drop, opacity, shaft, tip) in new[] { (5.0, 0.22, "#000000", "#000000"), (0.0, 1.0, White, Orange) })
+            {
+                var (tailX, tailY) = Needle(-52, 0, drop);
+                var (headX, headY) = Needle(268, 0, drop);
+                shapes.Add(new DialLine(tailX, tailY, headX, headY, 11 * scale * u, shaft, opacity));
+                Polygon(tip, opacity, drop, (306, 0), (262, -21), (270, 0), (262, 21));
+                Polygon(tip, opacity, drop, (-58, 0), (-96, -27), (-70, -27), (-32, 0), (-70, 27), (-96, 27));
+            }
+
+            shapes.Add(new DialDisc(cx, cy, 25 * u, White, null, White));
+            shapes.Add(new DialDisc(cx, cy, 11 * u, Orange, null, Orange));
+
+            var next = Durations.Until(state.TimeToNext);
+            var since = Durations.Since(state.Now - state.Previous.Time);
+            var above = string.Format(labels.Culture, state.IsRising ? labels.HighIn : labels.HighAgo, state.IsRising ? next : since);
+            var below = string.Format(labels.Culture, state.IsRising ? labels.LowAgo : labels.LowIn, state.IsRising ? since : next);
+
+            // Le texte est toujours lu de gauche à droite, quel que soit le côté de la flèche.
+            var rotation = angle < 180 ? angle - 90 : angle - 270;
+            var size = Math.Clamp(425.0 / Math.Max(above.Length, below.Length), 17, 26);
+            var (midX, midY) = Needle(141, 0);
+            var turn = rotation * Math.PI / 180;
+
+            void Along(string value, double offset, string color) => shapes.Add(new DialText(
+                value,
+                midX - scale * u * offset * Math.Sin(turn),
+                midY + scale * u * offset * Math.Cos(turn),
+                size * scale * u, color, DialWeight.Bold, 1, rotation, "#0F3550"));
+
+            Along(above, -15, LightOrange);
+            Along(below, 13 + size, "#BFF3EC");
+        }
 
         void AddMarks(IReadOnlyList<TideMark> marks, double firstAngle)
         {

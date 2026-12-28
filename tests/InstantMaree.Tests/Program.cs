@@ -6,7 +6,8 @@ using InstantMaree.Core;
 
 var failures = 0;
 var french = CultureInfo.GetCultureInfo("fr-BE");
-var labels = new DialLabels("MARÉE HAUTE", "MARÉE BASSE", "coef.", french);
+var labels = new DialLabels("MARÉE HAUTE", "MARÉE BASSE", "coef.", french,
+    "Haute dans {0}", "Haute il y a {0}", "Basse dans {0}", "Basse il y a {0}");
 
 // Réponse réelle d'api-maree.fr pour Port-en-Bessin (26 au 28 décembre 2026, en UTC).
 const string Sample = """
@@ -210,7 +211,7 @@ await Test("Cadran : tout reste dans la surface, à toutes les tailles", () =>
     {
         var shapes = DialScene.Build(clock, w, h, bessin.TimeZone, 2, labels);
         True(shapes.OfType<DialText>().All(t => t.X >= 0 && t.X <= w && t.Y >= 0 && t.Y <= h));
-        Equal(36, shapes.OfType<DialText>().Count());
+        Equal(38, shapes.OfType<DialText>().Count());
         True(shapes.OfType<DialText>().Any(t => t.Value == "7,01 m · coef. 92"));
     }
 
@@ -301,6 +302,118 @@ await Test("Ports : coordonnées toutes situées sur les côtes belges et franç
     Near(-2.009, malo.Longitude, 0.01);
 });
 
+await Test("Flèche : durées du bon côté, texte toujours à l'endroit", () =>
+{
+    (string Above, string Below) Read(string time)
+    {
+        var turned = DialScene.Build(TideClock.At(events, Utc(time)), 1000, 1000, bessin.TimeZone, 2, labels)
+            .OfType<DialText>().Where(t => t.Halo is not null).ToList();
+        Equal(2, turned.Count);
+        True(turned.All(t => t.Angle is >= -90 and <= 90), "texte à l'envers");
+
+        // Celui du haut est bien au-dessus de l'autre (ou à côté, quand la flèche est verticale).
+        True(turned[0].Y <= turned[1].Y + 1);
+        return (turned[0].Value, turned[1].Value);
+    }
+
+    Equal(("Haute il y a 2 h 41", "Basse dans 4 h 18"), Read("2026-12-27T14:05"));
+    Equal(("Haute dans 2 h 29", "Basse il y a 2 h 57"), Read("2026-12-27T08:55"));
+    Equal(("Haute il y a 26 min", "Basse dans 6 h 33"), Read("2026-12-27T11:50"));
+
+    for (var now = Utc("2026-12-27T06:00"); now < Utc("2026-12-27T23:50"); now += TimeSpan.FromMinutes(7))
+    {
+        Read(now.ToString("O", CultureInfo.InvariantCulture));
+    }
+});
+
+await Test("Gain de durée du jour : valeurs de référence à Quiberon", () =>
+{
+    var port = PortCatalog.Find("fr:quiberon-port-maria")!;
+    var sky = Sky.At(Utc("2026-12-28T16:39"), port.Latitude, port.Longitude, port.TimeZone);
+    Close("08:59", sky.Sunrise, port.TimeZone);
+    Close("17:28", sky.Sunset, port.TimeZone);
+    Equal("8 h 28", Durations.Since(sky.DayLength!.Value));
+    Equal("+ 33 s", Durations.Signed(sky.DayGain!.Value));
+    Equal("− 1 min 05 s", Durations.Signed(TimeSpan.FromSeconds(-65)));
+    True(Sky.At(Utc("2027-09-20T10:00"), port.Latitude, port.Longitude, port.TimeZone).DayGain < TimeSpan.FromMinutes(-3));
+
+    // Au changement d'heure, seul le Soleil compte : le gain reste régulier.
+    foreach (var day in new[] { "2027-03-28T10:00", "2027-03-29T10:00", "2027-10-31T10:00", "2027-11-01T10:00" })
+    {
+        True(Sky.At(Utc(day), port.Latitude, port.Longitude, port.TimeZone).DayGain!.Value.Duration() < TimeSpan.FromMinutes(4), day);
+    }
+});
+
+await Test("Saints : un par jour, année bissextile comprise", () =>
+{
+    for (var day = new DateOnly(2028, 1, 1); day.Year == 2028; day = day.AddDays(1))
+    {
+        True(Saints.On(day).Trim().Length > 1, $"{day}");
+    }
+
+    Equal("Innocents", Saints.On(new DateOnly(2026, 12, 28)));
+    Equal("Auguste", Saints.On(new DateOnly(2028, 2, 29)));
+    Equal("Fête nationale", Saints.On(new DateOnly(2027, 7, 14)));
+    Equal("Sylvestre", Saints.On(new DateOnly(2027, 12, 31)));
+});
+
+// Extrait réel d'Open-Meteo pour Saint-Malo, 28 décembre 2026 à partir de 15 h UTC.
+const string SkySample = """
+    {"utc_offset_seconds":0,"hourly":{"time":[1798473600,1798477200,1798480800],"temperature_2m":[11.5,11.2,null],"precipitation_probability":[3,null,5],
+    "precipitation":[0.30,0.40,0.0],"weather_code":[53,61,3],"is_day":[1,0,0],"wind_speed_10m":[9.9,11.6,12.0],"wind_gusts_10m":[21.4,18.9,20.0],"wind_direction_10m":[298,305,300]}}
+    """;
+const string SeaSample = """
+    {"hourly":{"time":[1798473600,1798477200],"wave_height":[1.40,null],"swell_wave_height":[0.90,1.00],"swell_wave_period":[8.35,7.65],"swell_wave_direction":[311,310]}}
+    """;
+
+await Test("Météo : lecture, heures incomplètes écartées, houle facultative", () =>
+{
+    var hours = WeatherClient.Parse(SkySample, SeaSample);
+    Equal(2, hours.Count);
+    Equal(new WeatherHour(DateTimeOffset.FromUnixTimeSeconds(1798473600), 11.5, 53, true, 3, 9.9, 21.4, 298, 1.4, 0.9, 8.35, 311), hours[0]);
+    Equal(SkyState.Drizzle, hours[0].State);
+    Equal(SkyState.Rain, hours[1].State);
+    Equal(null, hours[1].Sea);
+    True(!hours[1].IsDay);
+    Equal(null, WeatherClient.Parse(SkySample, null)[0].Swell);
+});
+
+await Test("Vent : unités et rose des vents", () =>
+{
+    Equal(14, Winds.Convert(13.8, WindUnit.Knots));
+    Equal(26, Winds.Convert(13.8, WindUnit.KilometersPerHour));
+    Equal("0 1 4 5 7 8 12", string.Join(' ', new[] { 0.3, 1, 13.8, 17, 33.4, 34, 70 }.Select(k => Winds.Convert(k, WindUnit.Beaufort))));
+    Equal("0 0 2 7 6", string.Join(' ', new[] { 0.0, 350, 90, 298, 270 }.Select(Winds.CompassIndex)));
+});
+
+await Test("Météo : une demande par heure, copie hors ligne, houle en panne sans effet sur le vent", async () =>
+{
+    var folder = Path.Combine(Path.GetTempPath(), "instantmaree-" + Guid.NewGuid().ToString("N"));
+    var clock = new FakeClock { Now = Utc("2026-12-28T16:10") };
+    var api = new FakeApi { Route = a => a.Contains("marine") ? null : SkySample };
+    var weather = new WeatherRepository(new WeatherClient(new HttpClient(api)), folder, clock);
+    var data = await weather.GetAsync(bessin);
+    Equal(TideError.None, data.Error);
+    Equal(9.9, data.At(clock.Now)!.Wind);
+    Equal(null, data.At(clock.Now)!.Swell);
+    Equal(2, api.Calls);
+
+    clock.Now = Utc("2026-12-28T16:50");
+    await weather.GetAsync(bessin);
+    Equal(2, api.Calls);
+
+    clock.Now = Utc("2026-12-28T17:20");
+    api.Failure = new HttpRequestException("hors ligne");
+    data = await weather.GetAsync(bessin);
+    Equal(TideError.Network, data.Error);
+    Equal(11.6, data.At(clock.Now)!.Wind);
+
+    clock.Now = Utc("2026-12-29T08:00");
+    data = await weather.GetAsync(bessin);
+    Equal(0, data.Hours.Count);
+    Equal(TideError.Network, data.Error);
+});
+
 Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
 return failures == 0 ? 0 : 1;
 
@@ -373,9 +486,15 @@ void RenderSamples(string folder)
     Directory.CreateDirectory(folder);
     var ostend = PortCatalog.Default;
     var now = Utc("2026-12-27T14:05");
-    var de = new DialLabels("HOCHWASSER", "NIEDRIGWASSER", "Koeff.", CultureInfo.GetCultureInfo("de-DE"));
+    var de = new DialLabels("HOCHWASSER", "NIEDRIGWASSER", "Koeff.", CultureInfo.GetCultureInfo("de-DE"),
+        "Hoch in {0}", "Hoch vor {0}", "Tief in {0}", "Tief vor {0}");
     Save("bessin-fr", DialScene.Build(TideClock.At(events, now), 1000, 1000, bessin.TimeZone, 2, labels));
     Save("oostende-de", DialScene.Build(TideClock.At(BelgianTides.For(ostend), Utc("2027-03-20T09:00")), 1000, 1000, ostend.TimeZone, 1, de));
+    foreach (var (n, t) in new[] { ("a", "2026-12-27T08:55"), ("b", "2026-12-27T11:35"), ("c", "2026-12-27T12:10"), ("d", "2026-12-27T17:40") })
+    {
+        Save("fleche-" + n, DialScene.Build(TideClock.At(events, Utc(t)), 1000, 1000, bessin.TimeZone, 2, labels));
+    }
+
     Save("jour", DayScene.Build(BelgianTides.For(ostend), new DateOnly(2026, 12, 28), Utc("2026-12-28T09:30"), 1000, 600, ostend, french));
 
     foreach (var angle in new[] { 40.0, 112, 178, 230, 300 })
@@ -419,9 +538,12 @@ static string ToSvg(IReadOnlyList<DialShape> shapes, int size)
             case DialLine l:
                 svg.Append($"<line x1='{N(l.X1)}' y1='{N(l.Y1)}' x2='{N(l.X2)}' y2='{N(l.Y2)}' stroke='{l.Color}' stroke-width='{N(l.Width)}' stroke-opacity='{N(l.Opacity)}' stroke-linecap='round'/>");
                 break;
+            case DialPolygon p:
+                svg.Append($"<polygon fill='{p.Color}' opacity='{N(p.Opacity)}' points='{string.Join(' ', p.Points.Select(q => N(q.X) + "," + N(q.Y)))}'/>");
+                break;
             case DialText t:
                 var weight = t.Weight switch { DialWeight.Bold => 700, DialWeight.SemiBold => 600, _ => 500 };
-                svg.Append($"<text x='{N(t.X)}' y='{N(t.Y)}' font-size='{N(t.Size)}' fill='{t.Color}' font-weight='{weight}' opacity='{N(t.Opacity)}' text-anchor='middle'>{SecurityElement.Escape(t.Value)}</text>");
+                svg.Append($"<text x='{N(t.X)}' y='{N(t.Y)}' font-size='{N(t.Size)}' fill='{t.Color}' font-weight='{weight}' opacity='{N(t.Opacity)}' text-anchor='middle' transform='rotate({N(t.Angle)} {N(t.X)} {N(t.Y)})'{(t.Halo is null ? "" : $" stroke='{t.Halo}' stroke-width='{N(t.Size * 0.2)}' paint-order='stroke' stroke-linejoin='round'")}>{SecurityElement.Escape(t.Value)}</text>");
                 break;
         }
     }
@@ -454,11 +576,21 @@ internal sealed class FakeApi : HttpMessageHandler
 
     public Exception? Failure { get; set; }
 
+    /// <summary>Réponse selon l'adresse ; null donne une erreur 500.</summary>
+    public Func<string, string?>? Route { get; init; }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Calls++;
         Address = request.RequestUri!.AbsoluteUri;
         Authorization = request.Headers.Authorization?.ToString();
+
+        if (Failure is null && Route is not null)
+        {
+            var body = Route(Address);
+            return Task.FromResult(new HttpResponseMessage(body is null ? HttpStatusCode.InternalServerError : HttpStatusCode.OK) { Content = new StringContent(body ?? "") });
+        }
+
         return Failure is null
             ? Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Body ?? DefaultBody) })
             : Task.FromException<HttpResponseMessage>(Failure);

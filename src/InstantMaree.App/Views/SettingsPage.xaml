@@ -11,6 +11,9 @@
                     <Label Text="{DynamicResource L_Language}" Style="{StaticResource Heading}" />
                     <Picker x:Name="Languages" SelectedIndexChanged="OnLanguage" TextColor="White" FontFamily="SemiBold"
                             SemanticProperties.Description="{DynamicResource L_Language}" />
+                    <Label Text="{DynamicResource L_WindUnit}" Style="{StaticResource Heading}" />
+                    <Picker x:Name="Units" SelectedIndexChanged="OnUnit" TextColor="White" FontFamily="SemiBold"
+                            SemanticProperties.Description="{DynamicResource L_WindUnit}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -72,6 +75,7 @@
                     <Label Text="{DynamicResource L_Sources}" Style="{StaticResource Heading}" />
                     <Label Text="{DynamicResource L_SourceBelgium}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_SourceFrance}" Style="{StaticResource Caption}" />
+                    <Label Text="{DynamicResource L_SourceWeather}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_SourceOther}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_Method}" Style="{StaticResource Caption}" />
                     <Label Text="{DynamicResource L_Disclaimer}" Style="{StaticResource Caption}" TextColor="{StaticResource Accent}" />

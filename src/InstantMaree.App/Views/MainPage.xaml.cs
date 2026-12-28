@@ -8,8 +8,9 @@ public partial class MainPage : ContentPage
     private const int ClockTab = 0;
     private const int DayTab = 1;
     private const int MonthTab = 2;
-    private const int MoonTab = 3;
-    private const int MapTab = 4;
+    private const int WeatherTab = 3;
+    private const int MoonTab = 4;
+    private const int MapTab = 5;
 
     private readonly MainViewModel _viewModel;
     private readonly IServiceProvider _services;
@@ -17,7 +18,7 @@ public partial class MainPage : ContentPage
     private readonly IDispatcherTimer _timer;
     private (double Width, double Height) _arranged;
     private readonly View[] _tabs;
-    private readonly TabView?[] _screens = new TabView?[5];
+    private readonly TabView?[] _screens = new TabView?[6];
     private int _current;
     private int _minute = -1;
     private DateOnly _today;
@@ -36,8 +37,9 @@ public partial class MainPage : ContentPage
         _timer.Interval = TimeSpan.FromSeconds(5);
         _timer.Tick += (_, _) => OnTimer();
 
-        _tabs = [TabClock, TabDay, TabMonth, TabMoon, TabMap];
+        _tabs = [TabClock, TabDay, TabMonth, TabWeather, TabMoon, TabMap];
         _viewModel.DataChanged += (_, _) => _screens[_current]?.Reload();
+        _viewModel.WeatherChanged += (_, _) => (_screens[_current] as WeatherView)?.Reload();
         Swipe.Detected += OnSwipe;
         ShowTabs();
     }
@@ -49,6 +51,7 @@ public partial class MainPage : ContentPage
         _viewModel.Tick();
         _timer.Start();
         _ = _viewModel.LoadAsync();
+        _ = _viewModel.LoadWeatherAsync();
     }
 
     /// <summary>Le bouton Retour d'Android ramène d'abord à l'horloge.</summary>
@@ -95,6 +98,8 @@ public partial class MainPage : ContentPage
     }
 
     private void OnTab(object? sender, TappedEventArgs e) => Select(Array.IndexOf(_tabs, sender));
+
+    private void OnWind(object? sender, TappedEventArgs e) => Select(WeatherTab);
 
     private void OnSwipe(int step)
     {
@@ -148,6 +153,9 @@ public partial class MainPage : ContentPage
                 };
                 return month;
 
+            case WeatherTab:
+                return new WeatherView(_viewModel);
+
             case MoonTab:
                 return new MoonView(_viewModel);
 
@@ -158,7 +166,7 @@ public partial class MainPage : ContentPage
 
     private void ShowTabs()
     {
-        string[] names = ["clock", "day", "month", "moon", "map"];
+        string[] names = ["clock", "day", "month", "weather", "moon", "map"];
         Root.IsVisible = _current == ClockTab;
 
         for (var i = 0; i < _tabs.Length; i++)

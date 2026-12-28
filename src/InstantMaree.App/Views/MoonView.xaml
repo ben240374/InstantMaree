@@ -15,7 +15,7 @@
                     <Label x:Name="PhaseLabel" FontFamily="Bold" FontSize="23" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
 
-                <Grid x:Name="Details" Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" VerticalOptions="Center">
+                <Grid x:Name="Details" Grid.Row="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" VerticalOptions="Center">
                     <Border Style="{StaticResource Card}" Padding="14,12">
                         <VerticalStackLayout Spacing="11">
                             <VerticalStackLayout>
@@ -53,6 +53,22 @@
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
                         </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="14,12">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="24" RowDefinitions="Auto,Auto" RowSpacing="11">
+                            <VerticalStackLayout>
+                                <Label Text="{DynamicResource L_DayLength}" Style="{StaticResource Caption}" />
+                                <Label x:Name="DayLength" FontFamily="Bold" FontSize="19" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="{DynamicResource L_DayGain}" Style="{StaticResource Caption}" />
+                                <Label x:Name="DayGain" FontFamily="Bold" FontSize="19" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout x:Name="SaintBlock" Grid.Row="1" Grid.ColumnSpan="2">
+                                <Label Text="{DynamicResource L_Saint}" Style="{StaticResource Caption}" />
+                                <Label x:Name="Saint" FontFamily="Bold" FontSize="19" />
+                            </VerticalStackLayout>
+                        </Grid>
                     </Border>
                 </Grid>
             </Grid>

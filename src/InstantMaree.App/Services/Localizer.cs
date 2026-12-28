@@ -35,8 +35,10 @@ public static class Localizer
         ["Rising"] = ["Montante", "Rising", "Steigend", "Stijgend", "Subiendo", "Crescente"],
         ["Falling"] = ["Descendante", "Falling", "Fallend", "Dalend", "Bajando", "Calante"],
         ["Height"] = ["Hauteur estimée", "Estimated height", "Geschätzte Höhe", "Geschatte hoogte", "Altura estimada", "Altezza stimata"],
-        ["HighIn"] = ["Marée haute dans", "High tide in", "Hochwasser in", "Hoogwater over", "Pleamar en", "Alta marea tra"],
-        ["LowIn"] = ["Marée basse dans", "Low tide in", "Niedrigwasser in", "Laagwater over", "Bajamar en", "Bassa marea tra"],
+        ["HighIn"] = ["Haute dans {0}", "High in {0}", "Hoch in {0}", "Hoog over {0}", "Alta en {0}", "Alta tra {0}"],
+        ["HighAgo"] = ["Haute il y a {0}", "High {0} ago", "Hoch vor {0}", "Hoog sinds {0}", "Alta hace {0}", "Alta da {0}"],
+        ["LowIn"] = ["Basse dans {0}", "Low in {0}", "Tief in {0}", "Laag over {0}", "Baja en {0}", "Bassa tra {0}"],
+        ["LowAgo"] = ["Basse il y a {0}", "Low {0} ago", "Tief vor {0}", "Laag sinds {0}", "Baja hace {0}", "Bassa da {0}"],
         ["MyPorts"] = ["Mes ports", "My ports", "Meine Häfen", "Mijn havens", "Mis puertos", "I miei porti"],
         ["Shown"] = ["affiché", "shown", "angezeigt", "getoond", "en pantalla", "mostrato"],
         ["AllPorts"] = ["Choisir un port", "Choose a port", "Hafen wählen", "Haven kiezen", "Elegir un puerto", "Scegli un porto"],
@@ -83,6 +85,39 @@ public static class Localizer
         ["WaningGibbous"] = ["Gibbeuse décroissante", "Waning gibbous", "Abnehmender Mond", "Afnemende maan", "Gibosa menguante", "Gibbosa calante"],
         ["LastQuarter"] = ["Dernier quartier", "Last quarter", "Letztes Viertel", "Laatste kwartier", "Cuarto menguante", "Ultimo quarto"],
         ["WaningCrescent"] = ["Dernier croissant", "Waning crescent", "Abnehmende Sichel", "Afnemende sikkel", "Luna menguante", "Luna calante"],
+        ["TabWeather"] = ["Météo", "Weather", "Wetter", "Weer", "Tiempo", "Meteo"],
+        ["WindGusts"] = ["Vent / rafales", "Wind / gusts", "Wind / Böen", "Wind / stoten", "Viento / rachas", "Vento / raffiche"],
+        ["Wind"] = ["Vent", "Wind", "Wind", "Wind", "Viento", "Vento"],
+        ["Gusts"] = ["Rafales", "Gusts", "Böen", "Windstoten", "Rachas", "Raffiche"],
+        ["Rain"] = ["Pluie", "Rain", "Regen", "Regen", "Lluvia", "Pioggia"],
+        ["Waves"] = ["Vagues", "Waves", "Wellen", "Golven", "Olas", "Onde"],
+        ["Swell"] = ["Houle", "Swell", "Dünung", "Deining", "Mar de fondo", "Mare lungo"],
+        ["WavesSwell"] = ["Vagues (houle)", "Waves (swell)", "Wellen (Dünung)", "Golven (deining)", "Olas (de fondo)", "Onde (mare lungo)"],
+        ["Updated"] = ["Prévision reçue à {0}", "Forecast received at {0}", "Vorhersage empfangen um {0}", "Voorspelling ontvangen om {0}", "Previsión recibida a las {0}", "Previsione ricevuta alle {0}"],
+        ["NoWeather"] = ["Météo indisponible : pas de connexion ou service en panne. Nouvel essai automatique.", "Weather unavailable: no connection or service down. Retrying automatically.", "Wetter nicht verfügbar: keine Verbindung oder Dienst gestört. Neuer Versuch folgt automatisch.", "Weer niet beschikbaar: geen verbinding of storing. Automatisch opnieuw geprobeerd.", "Tiempo no disponible: sin conexión o servicio caído. Se reintentará automáticamente.", "Meteo non disponibile: nessuna connessione o servizio guasto. Nuovo tentativo automatico."],
+        ["WeatherNote"] = ["Météo : Open-Meteo.com. Prévisions indicatives, à ne pas utiliser pour la navigation.", "Weather: Open-Meteo.com. Indicative forecasts, not for navigation.", "Wetter: Open-Meteo.com. Unverbindliche Vorhersagen, nicht für die Navigation.", "Weer: Open-Meteo.com. Indicatieve voorspellingen, niet voor navigatie.", "Tiempo: Open-Meteo.com. Previsiones orientativas, no usar para la navegación.", "Meteo: Open-Meteo.com. Previsioni indicative, da non usare per la navigazione."],
+        ["Clear"] = ["Dégagé", "Clear", "Klar", "Helder", "Despejado", "Sereno"],
+        ["PartlyCloudy"] = ["Éclaircies", "Partly cloudy", "Teilweise bewölkt", "Halfbewolkt", "Parcialmente nublado", "Parzialmente nuvoloso"],
+        ["Cloudy"] = ["Couvert", "Cloudy", "Bedeckt", "Bewolkt", "Cubierto", "Coperto"],
+        ["Fog"] = ["Brouillard", "Fog", "Nebel", "Mist", "Niebla", "Nebbia"],
+        ["Drizzle"] = ["Bruine", "Drizzle", "Nieselregen", "Motregen", "Llovizna", "Pioviggine"],
+        ["RainFall"] = ["Pluie", "Rain", "Regen", "Regen", "Lluvia", "Pioggia"],
+        ["Showers"] = ["Averses", "Showers", "Schauer", "Buien", "Chubascos", "Rovesci"],
+        ["Snow"] = ["Neige", "Snow", "Schnee", "Sneeuw", "Nieve", "Neve"],
+        ["Thunderstorm"] = ["Orage", "Thunderstorm", "Gewitter", "Onweer", "Tormenta", "Temporale"],
+        ["Compass"] = ["N|NE|E|SE|S|SO|O|NO", "N|NE|E|SE|S|SW|W|NW", "N|NO|O|SO|S|SW|W|NW", "N|NO|O|ZO|Z|ZW|W|NW", "N|NE|E|SE|S|SO|O|NO", "N|NE|E|SE|S|SO|O|NO"],
+        ["WindUnit"] = ["Unité du vent", "Wind unit", "Windeinheit", "Windeenheid", "Unidad del viento", "Unità del vento"],
+        ["Knots"] = ["Nœuds", "Knots", "Knoten", "Knopen", "Nudos", "Nodi"],
+        ["KilometersPerHour"] = ["km/h", "km/h", "km/h", "km/u", "km/h", "km/h"],
+        ["Beaufort"] = ["Beaufort", "Beaufort", "Beaufort", "Beaufort", "Beaufort", "Beaufort"],
+        ["KnotsSymbol"] = ["nd", "kn", "kn", "kn", "kn", "kn"],
+        ["KilometersPerHourSymbol"] = ["km/h", "km/h", "km/h", "km/u", "km/h", "km/h"],
+        ["BeaufortSymbol"] = ["Bft", "Bft", "Bft", "Bft", "Bft", "Bft"],
+        ["DayLength"] = ["Durée du jour", "Day length", "Tageslänge", "Daglengte", "Duración del día", "Durata del giorno"],
+        ["DayGain"] = ["Écart avec hier", "Change since yesterday", "Änderung zu gestern", "Verschil met gisteren", "Diferencia con ayer", "Differenza da ieri"],
+        ["Saint"] = ["Saint du jour", "Saint du jour", "Saint du jour", "Saint du jour", "Saint du jour", "Saint du jour"],
+        ["SourceWeather"] = ["Météo, vent et vagues : Open-Meteo.com (CC BY 4.0), d'après les modèles des services météorologiques nationaux, dont Météo-France, et EWAM du Deutscher Wetterdienst pour les vagues.", "Weather, wind and waves: Open-Meteo.com (CC BY 4.0), based on models from national weather services, including Météo-France, and EWAM from Deutscher Wetterdienst for waves.", "Wetter, Wind und Wellen: Open-Meteo.com (CC BY 4.0), nach Modellen nationaler Wetterdienste, darunter Météo-France, und EWAM des Deutschen Wetterdienstes für die Wellen.", "Weer, wind en golven: Open-Meteo.com (CC BY 4.0), op basis van modellen van nationale weerdiensten, waaronder Météo-France, en EWAM van de Deutscher Wetterdienst voor de golven.", "Tiempo, viento y olas: Open-Meteo.com (CC BY 4.0), según modelos de servicios meteorológicos nacionales, entre ellos Météo-France, y EWAM del Deutscher Wetterdienst para las olas.", "Meteo, vento e onde: Open-Meteo.com (CC BY 4.0), da modelli dei servizi meteorologici nazionali, tra cui Météo-France, ed EWAM del Deutscher Wetterdienst per le onde."],
+
         ["OpenGoogle"] = ["Ouvrir dans Google Maps", "Open in Google Maps", "In Google Maps öffnen", "Openen in Google Maps", "Abrir en Google Maps", "Apri in Google Maps"],
         ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
         ["SourceOther"] =
@@ -164,7 +199,8 @@ public static class Localizer
 
     public static CultureInfo Culture => Current.Culture;
 
-    public static DialLabels DialLabels => new(Get("HighTide"), Get("LowTide"), Get("Coef"), Culture);
+    public static DialLabels DialLabels => new(Get("HighTide"), Get("LowTide"), Get("Coef"), Culture,
+        Get("HighIn"), Get("HighAgo"), Get("LowIn"), Get("LowAgo"));
 
     public static string Get(string key)
     {
@@ -180,6 +216,15 @@ public static class Localizer
     }
 
     public static string CountryName(TideCountry country) => Get(country == TideCountry.Belgium ? "Belgium" : "France");
+
+    public static string UnitName(WindUnit unit) => Get(unit.ToString());
+
+    public static string UnitSymbol(WindUnit unit) => Get(unit + "Symbol");
+
+    /// <summary>« NO » pour un vent de nord-ouest.</summary>
+    public static string Compass(double degrees) => Get("Compass").Split('|')[Winds.CompassIndex(degrees)];
+
+    public static string SkyName(SkyState state) => Get(state == SkyState.Rain ? "RainFall" : state.ToString());
 
     /// <summary>« Dimanche 27 décembre », avec la majuscule de début de ligne.</summary>
     public static string LongDate(DateOnly date)

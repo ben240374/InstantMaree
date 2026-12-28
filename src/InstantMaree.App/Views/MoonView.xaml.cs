@@ -71,6 +71,13 @@ public partial class MoonView : TabView
         Sunrise.Text = Hour(sky.Sunrise);
         Sunset.Text = Hour(sky.Sunset);
 
+        DayLength.Text = sky.DayLength is { } length ? Durations.Since(length) : "–";
+        DayGain.Text = sky.DayGain is { } gain ? Durations.Signed(gain) : "–";
+
+        // Le calendrier des saints est une habitude française : il n'apparaît que dans cette langue.
+        SaintBlock.IsVisible = Localizer.Current.Code == "fr";
+        Saint.Text = Saints.On(Main.Today);
+
         BindableLayout.SetItemsSource(Phases, sky.NextQuarters.Select(quarter => new PhaseRow(
             quarter.Phase switch
             {

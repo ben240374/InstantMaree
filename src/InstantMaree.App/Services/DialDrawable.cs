@@ -91,6 +91,19 @@ public sealed class DialDrawable : IDrawable
                 canvas.DrawLine((float)line.X1, (float)line.Y1, (float)line.X2, (float)line.Y2);
                 break;
 
+            case DialPolygon polygon:
+                var outline = new PathF((float)polygon.Points[0].X, (float)polygon.Points[0].Y);
+
+                foreach (var point in polygon.Points.Skip(1))
+                {
+                    outline.LineTo((float)point.X, (float)point.Y);
+                }
+
+                outline.Close();
+                canvas.FillColor = Color.FromArgb(polygon.Color).WithAlpha((float)polygon.Opacity);
+                canvas.FillPath(outline);
+                break;
+
             case DialText text:
                 canvas.Font = text.Weight switch
                 {
@@ -99,6 +112,24 @@ public sealed class DialDrawable : IDrawable
                     _ => Medium,
                 };
                 canvas.FontSize = (float)text.Size;
+
+                if (text.Angle != 0)
+                {
+                    canvas.Rotate((float)text.Angle, (float)text.X, (float)text.Y);
+                }
+
+                if (text.Halo is not null)
+                {
+                    // Pas de contour de texte dans ICanvas : huit copies décalées en tiennent lieu.
+                    canvas.FontColor = Color.FromArgb(text.Halo);
+
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var (dy, dx) = Math.SinCos(i * Math.PI / 4);
+                        canvas.DrawString(text.Value, (float)(text.X + dx * text.Size * 0.09), (float)(text.Y + dy * text.Size * 0.09), HorizontalAlignment.Center);
+                    }
+                }
+
                 canvas.FontColor = Color.FromArgb(text.Color).WithAlpha((float)text.Opacity);
                 canvas.DrawString(text.Value, (float)text.X, (float)text.Y, HorizontalAlignment.Center);
                 break;

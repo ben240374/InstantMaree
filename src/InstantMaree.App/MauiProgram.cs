@@ -30,6 +30,12 @@ public static class MauiProgram
             Path.Combine(FileSystem.AppDataDirectory, "marees"),
             TimeProvider.System));
 
+        services.AddSingleton<WeatherClient>();
+        services.AddSingleton(provider => new WeatherRepository(
+            provider.GetRequiredService<WeatherClient>(),
+            Path.Combine(FileSystem.AppDataDirectory, "meteo"),
+            TimeProvider.System));
+
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainPage>();
         services.AddTransient<PortsPage>();

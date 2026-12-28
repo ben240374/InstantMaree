@@ -13,15 +13,19 @@ public partial class SettingsPage : ContentPage
 
     private readonly TideRepository _tides;
     private readonly MainViewModel _main;
+    private readonly AppSettings _settings;
+    private bool _fillingUnits;
 
-    public SettingsPage(TideRepository tides, MainViewModel main)
+    public SettingsPage(TideRepository tides, MainViewModel main, AppSettings settings)
     {
         InitializeComponent();
         _tides = tides;
         _main = main;
+        _settings = settings;
 
         Languages.ItemsSource = Localizer.Languages.Select(language => language.Name).ToList();
         Languages.SelectedIndex = Localizer.Languages.ToList().IndexOf(Localizer.Current);
+        ShowUnits();
         ShowVersion();
     }
 
@@ -37,12 +41,30 @@ public partial class SettingsPage : ContentPage
 
     private void ShowVersion() => AppVersion.Text = $"{Localizer.Get("Version")} {AppInfo.Current.VersionString}";
 
+    /// <summary>Les noms des unités suivent la langue : la liste est refaite, sans toucher au choix.</summary>
+    private void ShowUnits()
+    {
+        _fillingUnits = true;
+        Units.ItemsSource = Enum.GetValues<WindUnit>().Select(Localizer.UnitName).ToList();
+        Units.SelectedIndex = (int)_settings.WindUnit;
+        _fillingUnits = false;
+    }
+
+    private void OnUnit(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && Units.SelectedIndex >= 0)
+        {
+            _settings.WindUnit = (WindUnit)Units.SelectedIndex;
+        }
+    }
+
     private void OnLanguage(object? sender, EventArgs e)
     {
         if (Languages.SelectedIndex >= 0)
         {
             Localizer.Select(Localizer.Languages[Languages.SelectedIndex]);
             KeyStatus.IsVisible = false;
+            ShowUnits();
             ShowVersion();
         }
     }

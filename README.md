@@ -3,12 +3,13 @@
 La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 
 - **En haut**, la prochaine marée haute ; **en bas**, la prochaine marée basse, avec leur heure et leur hauteur.
-- **L'aiguille** descend à droite et remonte à gauche. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes.
+- **La flèche** descend à droite et remonte à gauche ; elle porte le temps écoulé depuis la dernière marée et le temps restant avant la prochaine. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes.
 - **Le niveau de la mer** monte et descend dans le cadran.
 - Coefficient de marée pour les ports français.
 - **Marées du jour**, avec la courbe de la journée, par simple balayage vers la gauche.
 - **Calendrier à 30 jours**, imprimable sur une page A4 (ou en PDF).
-- **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases.
+- **Météo** : temps, température, vent, rafales, vagues et houle, heure par heure sur trois jours. Vent en nœuds, km/h ou Beaufort.
+- **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases, durée du jour et écart avec la veille, saint du jour (en français).
 - **Carte** du port, avec ouverture dans Google Maps et itinéraire.
 - Ports favoris, affichage téléphone et tablette, portrait et paysage.
 - Français, anglais, allemand, néerlandais, espagnol, italien.
@@ -57,6 +58,8 @@ L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les 
 
 - Belgique : « MDK - afdeling Kust - Vlaamse Hydrografie ».
 - France : données de marée fournies par [api-maree.fr](https://api-maree.fr/) sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations REFMAR (Shom et producteurs partenaires, Licence Ouverte 2.0) : [RONIM](https://doi.org/10.17183/REFMAR#RONIM), [partenaires](https://doi.org/10.17183/REFMAR#PARTENAIRES). Hauteurs arrondies à l'affichage.
+- Météo, vent et vagues : [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), d'après les modèles des services météorologiques nationaux, dont Météo-France, et EWAM du Deutscher Wetterdienst pour les vagues. Usage non commercial, sans clé.
+- Saints : calendrier français usuel, recoupé avec [Les saints et fêtes du calendrier](https://www.data.gouv.fr/datasets/les-saints-et-fetes-du-calendrier) (data.gouv.fr).
 - Lune et Soleil : [Astronomy Engine](https://github.com/cosinekitty/astronomy) de Don Cross, licence MIT.
 - Image de la Lune, d'après le [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) : NASA's Scientific Visualization Studio.
 - Carte : © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, affichée avec [Leaflet](https://leafletjs.com) (BSD-2-Clause).
