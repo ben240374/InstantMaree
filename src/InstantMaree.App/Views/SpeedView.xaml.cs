@@ -21,6 +21,7 @@ public partial class SpeedView : TabView
 
     private readonly AppSettings _settings;
     private readonly SpeedTracker _tracker = AppSettings.ReadTracker();
+    private readonly GpsReceiver _gps = new();
     private readonly IDispatcherTimer _watch;
     private SpeedReading _reading;
     private DateTimeOffset _heardAt = DateTimeOffset.MinValue;
@@ -41,8 +42,8 @@ public partial class SpeedView : TabView
         _reading = Read();
         Map.UserAgent = MapPage.UserAgent;
         Gauge.Drawable = new SceneDrawable((width, height) => SpeedScene.Build(_reading, width, height));
-        Geolocation.Default.LocationChanged += (_, e) => MainThread.BeginInvokeOnMainThread(() => OnLocation(e.Location));
-        Geolocation.Default.ListeningFailed += (_, _) => MainThread.BeginInvokeOnMainThread(OnListeningFailed);
+        _gps.Received += OnFix;
+        _gps.Lost += OnGpsLost;
 
         _watch = Dispatcher.CreateTimer();
         _watch.Interval = TimeSpan.FromSeconds(2);
@@ -118,14 +119,9 @@ public partial class SpeedView : TabView
                 return;
             }
 
-            _listening = await Geolocation.Default.StartListeningForegroundAsync(
-                new GeolocationListeningRequest(GeolocationAccuracy.Best, TimeSpan.FromSeconds(1)));
+            _listening = _gps.Start();
 
-            if (!_visible)
-            {
-                Stop();
-            }
-            else if (_listening)
+            if (_listening)
             {
                 Notice.IsVisible = false;
             }
@@ -151,7 +147,7 @@ public partial class SpeedView : TabView
         if (_listening)
         {
             _listening = false;
-            Geolocation.Default.StopListeningForeground();
+            _gps.Stop();
         }
 
         _tracker.Interrupt();
@@ -159,7 +155,7 @@ public partial class SpeedView : TabView
         Refresh();
     }
 
-    private void OnListeningFailed()
+    private void OnGpsLost()
     {
         if (_visible)
         {
@@ -168,7 +164,7 @@ public partial class SpeedView : TabView
         }
     }
 
-    private void OnLocation(Location location)
+    private void OnFix(GpsFix fix)
     {
         // Une dernière position peut encore arriver après l'arrêt.
         if (!_listening)
@@ -176,8 +172,7 @@ public partial class SpeedView : TabView
             return;
         }
 
-        var change = _tracker.Add(new GpsFix(
-            location.Timestamp, location.Latitude, location.Longitude, location.Accuracy, location.Speed, location.Course));
+        var change = _tracker.Add(fix);
         _heardAt = DateTimeOffset.UtcNow;
         Refresh();
         UpdateNight();

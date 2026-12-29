@@ -47,13 +47,9 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
 
     private static readonly TimeSpan MostGap = TimeSpan.FromSeconds(20);
 
-    /// <summary>Court, car certains GPS cessent de donner la vitesse à l'arrêt.</summary>
-    private static readonly TimeSpan SpeedKept = TimeSpan.FromSeconds(5);
-
     private readonly List<List<(double Latitude, double Longitude)>> _track = [];
     private GpsFix? _anchor;
     private GpsFix? _previous;
-    private DateTimeOffset? _measuredAt;
     private int _points;
 
     /// <summary>Dernière position retenue.</summary>
@@ -94,18 +90,6 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
             return TrackChange.None;
         }
 
-        // Android mêle au GPS des positions du réseau, sans vitesse et moins justes : tant que
-        // le GPS mesure la vitesse, elles feraient sauter le point et gonfleraient la distance.
-        if (fix.Speed is null && _measuredAt is { } measured && fix.Time - measured <= SpeedKept)
-        {
-            return TrackChange.None;
-        }
-
-        if (fix.Speed is not null)
-        {
-            _measuredAt = fix.Time;
-        }
-
         var before = _previous;
         var elapsed = before is null ? TimeSpan.MaxValue : fix.Time - before.Time;
         var moved = before is null ? 0 : Distance(before, fix);
@@ -113,7 +97,8 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
 
         (Last, _previous) = (fix, fix);
 
-        var speed = fix.Speed ?? (follows ? moved / elapsed.TotalSeconds : null);
+        // Certains GPS taisent la vitesse à l'arrêt : un écart dans la marge d'erreur vaut zéro.
+        var speed = fix.Speed ?? (!follows ? null : moved < (fix.Accuracy ?? LeastStep) / 2 ? 0 : moved / elapsed.TotalSeconds);
         Speed = speed is null ? null : speed < LeastSpeed ? 0 : speed;
 
         // Zéro tout rond est ce que donnent des appareils qui ne connaissent pas la direction.
@@ -168,7 +153,6 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     public void Interrupt()
     {
         _anchor = _previous = null;
-        _measuredAt = null;
         Speed = Course = null;
     }
 

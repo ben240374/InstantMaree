@@ -506,26 +506,27 @@ await Test("Compteur : écran éteint, saut, position vague ou en désordre ne c
     Equal(null, tracker.Speed);
 });
 
-await Test("Compteur : les positions du réseau mêlées au GPS ne changent ni vitesse, ni maximum, ni trajet", () =>
+await Test("Compteur : cap déduit du trajet quand le GPS donne zéro, vitesse tue à l'arrêt", () =>
 {
-    var (alone, mixed) = (new SpeedTracker(), new SpeedTracker());
+    var tracker = new SpeedTracker();
 
-    for (var t = 0; t < 120; t++)
+    for (var t = 0; t < 30; t++)
     {
-        var fix = Fix(t, 5.0 * t, -5.0 * t, 7.3, 4, 0);
-        alone.Add(fix);
-        mixed.Add(fix);
-        mixed.Add(Fix(t + 0.4, 5.0 * t + 30, -5.0 * t - 25, null, 35));
+        tracker.Add(Fix(t, 5.0 * t, -5.0 * t, 7.3, 4, 0));
     }
 
-    Equal(alone.Trip, mixed.Trip);
-    Near(7.3, mixed.Maximum, 0.001);
-    Near(7.3, mixed.Speed!.Value, 0.001);
-    Near(315, mixed.Course!.Value, 1);
+    Near(315, tracker.Course!.Value, 1);
+    Near(7.3, tracker.Maximum, 0.001);
+    var trip = tracker.Trip;
 
-    // GPS perdu : passé quelques secondes, le réseau prend le relais.
-    mixed.Add(Fix(150, 700, -700, null, 35));
-    Equal(150.0, (mixed.Last!.Time - start).TotalSeconds);
+    for (var t = 30; t < 60; t++)
+    {
+        tracker.Add(Fix(t, 145 + t % 2, -145));
+    }
+
+    Equal(0.0, tracker.Speed);
+    Equal(null, tracker.Course);
+    Equal(trip, tracker.Trip);
 });
 
 await Test("Compteur : vitesse déduite des positions si le GPS ne la donne pas", () =>
