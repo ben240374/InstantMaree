@@ -19,16 +19,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private DateTimeOffset _loadedAt = DateTimeOffset.MinValue;
     private CancellationTokenSource? _loading;
     private readonly WeatherRepository _forecasts;
+    private readonly UpdateChecker _updates;
     private DateTimeOffset _weatherAskedAt = DateTimeOffset.MinValue;
     private CancellationTokenSource? _weatherLoading;
 
-    public MainViewModel(AppSettings settings, TideRepository tides, WeatherRepository forecasts)
+    public MainViewModel(AppSettings settings, TideRepository tides, WeatherRepository forecasts, UpdateChecker updates)
     {
         _settings = settings;
         _tides = tides;
         _forecasts = forecasts;
+        _updates = updates;
         Port = settings.Port;
         ToggleFavoriteCommand = new Command(ToggleFavorite);
+        PostponeUpdateCommand = new Command(updates.Postpone);
+        DownloadUpdateCommand = new Command(() => _ = updates.DownloadAsync());
+        updates.Changed += (_, _) => ShowUpdate();
         Localizer.Changed += (_, _) => RefreshAll();
         RefreshAll();
     }
@@ -57,11 +62,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public ICommand ToggleFavoriteCommand { get; }
 
+    public ICommand PostponeUpdateCommand { get; }
+
+    public ICommand DownloadUpdateCommand { get; }
+
+    public bool HasUpdate { get => field; private set => Set(ref field, value); }
+
+    public string UpdateTitle { get => field; private set => Set(ref field, value); } = "";
+
+    public string UpdateText { get => field; private set => Set(ref field, value); } = "";
+
     public TidePort Port { get; private set; }
 
     public TideClock? Clock { get; private set; }
 
     public string PortName { get => field; private set => Set(ref field, value); } = "";
+
+    public double PortNameSize { get => field; private set => Set(ref field, value); } = 22;
 
     public string DateText { get => field; private set => Set(ref field, value); } = "";
 
@@ -72,6 +89,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string HeightText { get => field; private set => Set(ref field, value); } = "–";
 
     public string WindText { get => field; private set => Set(ref field, value); } = "–";
+
+    /// <summary>Unité du vent, écrite plus petit à la suite.</summary>
+    public string WindUnitText { get => field; private set => Set(ref field, value); } = "";
+
+    public double WindTextSize { get => field; private set => Set(ref field, value); } = 15;
 
     /// <summary>Description du cadran, lue par TalkBack.</summary>
     public string DialDescription { get => field; private set => Set(ref field, value); } = "";
@@ -219,14 +241,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private void UpdateWind(DateTimeOffset now) => WindText = Weather?.At(now) is { } hour
-        ? $"{Winds.Convert(hour.Wind, WindUnit)} / {Winds.Convert(hour.Gust, WindUnit)} {Localizer.UnitSymbol(WindUnit)}"
-        : "–";
+    private void UpdateWind(DateTimeOffset now)
+    {
+        var hour = Weather?.At(now);
+        WindText = hour is null ? "–" : $"{Winds.Convert(hour.Wind, WindUnit)} / {Winds.Convert(hour.Gust, WindUnit)}";
+        WindUnitText = hour is null ? "" : " " + Localizer.UnitSymbol(WindUnit);
+
+        // « 100 / 120 » doit encore tenir dans un tiers d'écran étroit.
+        WindTextSize = WindText.Length > 7 ? 12 : 15;
+    }
+
+    private void ShowUpdate()
+    {
+        HasUpdate = _updates.ShowBanner;
+
+        if (_updates.Available is { } release)
+        {
+            UpdateTitle = string.Format(Localizer.Culture, Localizer.Get("UpdateTitle"), release.Version);
+            UpdateText = Localizer.Get(release.IsTrial ? "UpdateTrial" : "UpdateText");
+        }
+    }
 
     /// <summary>Réaffiche tout : port, favoris et textes traduits.</summary>
     public void RefreshAll()
     {
         PortName = Port.Name;
+        PortNameSize = TitleSize.For(Port.Name);
+        ShowUpdate();
         FavoriteIcon = _settings.IsFavorite(Port) ? "icon_star_on.png" : "icon_star_off.png";
         Favorites =
         [

@@ -56,6 +56,7 @@ public partial class SpeedView : TabView
     {
         Refresh();
         UpdateNight();
+        ShowSeamarks();
         _ = LoadPageAsync();
     }
 
@@ -218,6 +219,9 @@ public partial class SpeedView : TabView
             : known ? "GPS" : Localizer.Get("GpsSearching");
         Status.TextColor = Color.FromArgb(known && !(_tracker.Last!.Accuracy > SpeedTracker.UsableAccuracy) ? "#5FD3C8" : "#F7A824");
 
+        Place.IsVisible = known;
+        Place.Text = known ? Coordinates.Format(_tracker.Last!.Latitude, _tracker.Last.Longitude, Localizer.Culture) : "";
+
         var unit = Localizer.Get("Speed" + _settings.SpeedUnit);
         SemanticProperties.SetDescription(UnitButton, $"{Localizer.Get("SpeedUnit")}, {unit}");
         SemanticProperties.SetDescription(Gauge, string.Join(", ", new[]
@@ -287,6 +291,7 @@ public partial class SpeedView : TabView
     {
         _pageReady = true;
         _night = null;
+        ShowSeamarks();
         Arrange();
         UpdateNight();
         ShowTrack();
@@ -335,6 +340,9 @@ public partial class SpeedView : TabView
             Run($"nuit({(night ? "true" : "false")})");
         }
     }
+
+    /// <summary>Carte marine ou terrestre, selon les réglages.</summary>
+    private void ShowSeamarks() => Run($"marine({(_settings.Seamarks ? "true" : "false")})");
 
     private void ShowPosition()
     {

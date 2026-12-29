@@ -10,6 +10,7 @@
                 HorizontalOptions="Start" VerticalOptions="Start" InputTransparent="True">
             <VerticalStackLayout>
                 <Label x:Name="Status" FontFamily="SemiBold" FontSize="13" />
+                <Label x:Name="Place" FontFamily="SemiBold" FontSize="12" IsVisible="False" />
                 <Label Text="{DynamicResource L_NotForNavigation}" Style="{StaticResource Caption}" FontSize="10" />
             </VerticalStackLayout>
         </Border>

@@ -14,9 +14,10 @@ carte.attributionControl.setPosition('bottomleft');
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   className: 'fond', maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
 }).addTo(carte);
-L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+const balises = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
   className: 'balises', minZoom: 9, maxZoom: 18, attribution: '<a href="https://www.openseamap.org">OpenSeaMap</a>'
-}).addTo(carte);
+});
+function marine(oui) { if (oui) balises.addTo(carte); else balises.remove(); }
 
 const trace = L.polyline([], { color: '#F7A824', weight: 4, opacity: .9, dashArray: '1 8', interactive: false }).addTo(carte);
 let troncons = [], ancre = [.5, .5], ici = null, suivre = true, cercle = null, repere = null;

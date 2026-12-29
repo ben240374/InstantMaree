@@ -14,14 +14,16 @@ public partial class SettingsPage : ContentPage
     private readonly TideRepository _tides;
     private readonly MainViewModel _main;
     private readonly AppSettings _settings;
+    private readonly UpdateChecker _updates;
     private bool _fillingUnits;
 
-    public SettingsPage(TideRepository tides, MainViewModel main, AppSettings settings)
+    public SettingsPage(TideRepository tides, MainViewModel main, AppSettings settings, UpdateChecker updates)
     {
         InitializeComponent();
         _tides = tides;
         _main = main;
         _settings = settings;
+        _updates = updates;
 
         Languages.ItemsSource = Localizer.Languages.Select(language => language.Name).ToList();
         Languages.SelectedIndex = Localizer.Languages.ToList().IndexOf(Localizer.Current);
@@ -47,6 +49,10 @@ public partial class SettingsPage : ContentPage
         _fillingUnits = true;
         Units.ItemsSource = Enum.GetValues<WindUnit>().Select(Localizer.UnitName).ToList();
         Units.SelectedIndex = (int)_settings.WindUnit;
+        SpeedUnits.ItemsSource = Enum.GetValues<SpeedUnit>().Select(Localizer.UnitName).ToList();
+        SpeedUnits.SelectedIndex = (int)_settings.SpeedUnit;
+        SpeedMaps.ItemsSource = new List<string> { Localizer.Get("MapSea"), Localizer.Get("MapLand") };
+        SpeedMaps.SelectedIndex = _settings.Seamarks ? 0 : 1;
         _fillingUnits = false;
     }
 
@@ -58,12 +64,57 @@ public partial class SettingsPage : ContentPage
         }
     }
 
+    private void OnSpeedUnit(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && SpeedUnits.SelectedIndex >= 0)
+        {
+            _settings.SpeedUnit = (SpeedUnit)SpeedUnits.SelectedIndex;
+        }
+    }
+
+    private void OnSpeedMap(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && SpeedMaps.SelectedIndex >= 0)
+        {
+            _settings.Seamarks = SpeedMaps.SelectedIndex == 0;
+        }
+    }
+
+    private async void OnUpdate(object? sender, EventArgs e)
+    {
+        UpdateButton.IsEnabled = false;
+        DownloadButton.IsVisible = false;
+        UpdateStatus.IsVisible = true;
+        UpdateStatus.Text = Localizer.Get("UpdateChecking");
+
+        try
+        {
+            var release = await _updates.CheckNowAsync();
+            UpdateStatus.Text = release is null
+                ? string.Format(Localizer.Culture, Localizer.Get("UpdateNone"), AppInfo.Current.VersionString)
+                : string.Format(Localizer.Culture, Localizer.Get("UpdateTitle"), release.Version) + ". "
+                    + Localizer.Get(release.IsTrial ? "UpdateTrial" : "UpdateText");
+            DownloadButton.IsVisible = release is not null;
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine(exception);
+            UpdateStatus.Text = Localizer.Get("UpdateFailed");
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnDownload(object? sender, EventArgs e) => await _updates.DownloadAsync();
+
     private void OnLanguage(object? sender, EventArgs e)
     {
         if (Languages.SelectedIndex >= 0)
         {
             Localizer.Select(Localizer.Languages[Languages.SelectedIndex]);
-            KeyStatus.IsVisible = false;
+            KeyStatus.IsVisible = UpdateStatus.IsVisible = DownloadButton.IsVisible = false;
             ShowUnits();
             ShowVersion();
         }

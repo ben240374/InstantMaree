@@ -5,10 +5,7 @@ using InstantMaree.Core;
 namespace InstantMaree.App.Views;
 
 public sealed record WeatherRow(
-    string Hour, string Icon, string Sky, string Temperature, string Rain, string Wind, double WindRotation, string Waves, string Swell)
-{
-    public bool HasSwell => Swell.Length > 0;
-}
+    string Hour, string Icon, string Sky, string Temperature, string Rain, string Wind, double WindRotation, string Waves, string Swell);
 
 /// <summary>Les heures d'une journée, sous leur date.</summary>
 public sealed class WeatherDay(string name, string wavesCaption, IEnumerable<WeatherRow> rows) : List<WeatherRow>(rows)
@@ -65,7 +62,7 @@ public partial class WeatherView : TabView
                 Localizer.SkyName(hour.State),
                 Degrees(hour.Temperature),
                 hour.RainChance is { } rain ? $"{rain:F0} %" : "",
-                $"{Winds.Convert(hour.Wind, unit)} / {Winds.Convert(hour.Gust, unit)}",
+                Pair(Winds.Convert(hour.Wind, unit), Winds.Convert(hour.Gust, unit)),
                 hour.WindDirection + 180,
                 hour.Sea is { } sea ? Meters(sea) : "",
                 Swell(hour) is { } swell ? $"({swell})" : ""))))
@@ -111,6 +108,9 @@ public partial class WeatherView : TabView
     private static string? Swell(WeatherHour hour) => hour.Swell is >= LeastSwell and { } swell
         ? Meters(swell) + (hour.SwellPeriod is { } period ? $" · {period:F0} s" : "")
         : null;
+
+    /// <summary>Trois chiffres, en tempête : sans espaces, pour tenir dans la colonne.</summary>
+    private static string Pair(int wind, int gust) => gust < 100 ? $"{wind} / {gust}" : $"{wind}/{gust}";
 
     private static string Meters(double value) => value.ToString("F1", Localizer.Culture) + " m";
 

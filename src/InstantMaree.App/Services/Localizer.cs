@@ -34,7 +34,7 @@ public static class Localizer
         ["Tide"] = ["Marée", "Tide", "Tide", "Getij", "Marea", "Marea"],
         ["Rising"] = ["Montante", "Rising", "Steigend", "Stijgend", "Subiendo", "Crescente"],
         ["Falling"] = ["Descendante", "Falling", "Fallend", "Dalend", "Bajando", "Calante"],
-        ["Height"] = ["Hauteur estimée", "Estimated height", "Geschätzte Höhe", "Geschatte hoogte", "Altura estimada", "Altezza stimata"],
+        ["Height"] = ["Hauteur", "Height", "Höhe", "Hoogte", "Altura", "Altezza"],
         ["HighIn"] = ["Haute dans {0}", "High in {0}", "Hoch in {0}", "Hoog over {0}", "Alta en {0}", "Alta tra {0}"],
         ["HighAgo"] = ["Haute il y a {0}", "High {0} ago", "Hoch vor {0}", "Hoog sinds {0}", "Alta hace {0}", "Alta da {0}"],
         ["LowIn"] = ["Basse dans {0}", "Low in {0}", "Tief in {0}", "Laag over {0}", "Baja en {0}", "Bassa tra {0}"],
@@ -92,7 +92,7 @@ public static class Localizer
         ["Rain"] = ["Pluie", "Rain", "Regen", "Regen", "Lluvia", "Pioggia"],
         ["Waves"] = ["Vagues", "Waves", "Wellen", "Golven", "Olas", "Onde"],
         ["Swell"] = ["Houle", "Swell", "Dünung", "Deining", "Mar de fondo", "Mare lungo"],
-        ["WavesSwell"] = ["Vagues (houle)", "Waves (swell)", "Wellen (Dünung)", "Golven (deining)", "Olas (de fondo)", "Onde (mare lungo)"],
+        ["WavesSwell"] = ["Vagues (houle)", "Waves (swell)", "Wellen (Dünung)", "Golven (deining)", "Olas (de fondo)", "Onde (lunghe)"],
         ["Updated"] = ["Prévision reçue à {0}", "Forecast received at {0}", "Vorhersage empfangen um {0}", "Voorspelling ontvangen om {0}", "Previsión recibida a las {0}", "Previsione ricevuta alle {0}"],
         ["NoWeather"] = ["Météo indisponible : pas de connexion ou service en panne. Nouvel essai automatique.", "Weather unavailable: no connection or service down. Retrying automatically.", "Wetter nicht verfügbar: keine Verbindung oder Dienst gestört. Neuer Versuch folgt automatisch.", "Weer niet beschikbaar: geen verbinding of storing. Automatisch opnieuw geprobeerd.", "Tiempo no disponible: sin conexión o servicio caído. Se reintentará automáticamente.", "Meteo non disponibile: nessuna connessione o servizio guasto. Nuovo tentativo automatico."],
         ["WeatherNote"] = ["Météo : Open-Meteo.com. Prévisions indicatives, à ne pas utiliser pour la navigation.", "Weather: Open-Meteo.com. Indicative forecasts, not for navigation.", "Wetter: Open-Meteo.com. Unverbindliche Vorhersagen, nicht für die Navigation.", "Weer: Open-Meteo.com. Indicatieve voorspellingen, niet voor navigatie.", "Tiempo: Open-Meteo.com. Previsiones orientativas, no usar para la navegación.", "Meteo: Open-Meteo.com. Previsioni indicative, da non usare per la navigazione."],
@@ -139,6 +139,20 @@ public static class Localizer
         ["Allow"] = ["Autoriser", "Allow", "Erlauben", "Toestaan", "Permitir", "Consenti"],
         ["LocationOff"] = ["La localisation est désactivée sur ce téléphone. Active-la, puis réessaie.", "Location is turned off on this device. Turn it on, then try again.", "Der Standort ist auf diesem Gerät deaktiviert. Aktiviere ihn und versuche es erneut.", "Locatie staat uit op dit toestel. Zet ze aan en probeer opnieuw.", "La ubicación está desactivada en este dispositivo. Actívala y vuelve a intentarlo.", "La posizione è disattivata su questo dispositivo. Attivala e riprova."],
         ["Retry"] = ["Réessayer", "Try again", "Erneut versuchen", "Opnieuw proberen", "Reintentar", "Riprova"],
+
+        ["SpeedMap"] = ["Carte du compteur", "Speed screen map", "Karte der Tempoanzeige", "Kaart van de snelheidsmeter", "Mapa del velocímetro", "Mappa del tachimetro"],
+        ["MapSea"] = ["Marine (balises et bouées)", "Marine (buoys and beacons)", "Seekarte (Seezeichen)", "Zeekaart (bakens en boeien)", "Marino (balizas y boyas)", "Marina (boe e segnali)"],
+        ["MapLand"] = ["Terrestre", "Land", "Landkarte", "Landkaart", "Terrestre", "Terrestre"],
+        ["MilesPerHour"] = ["mph", "mph", "mph", "mph", "mph", "mph"],
+        ["UpdateTitle"] = ["Version {0} disponible", "Version {0} available", "Version {0} verfügbar", "Versie {0} beschikbaar", "Versión {0} disponible", "Versione {0} disponibile"],
+        ["UpdateText"] = ["Télécharge l'APK, puis ouvre-le pour l'installer.", "Download the APK, then open it to install.", "Lade die APK herunter und öffne sie zum Installieren.", "Download de APK en open die om te installeren.", "Descarga el APK y ábrelo para instalarlo.", "Scarica l'APK e aprilo per installarlo."],
+        ["UpdateTrial"] = ["Version d'essai : télécharge l'APK, désinstalle l'application, puis ouvre l'APK. Note d'abord ta clé api-maree.fr et tes favoris.", "Trial version: download the APK, uninstall the app, then open the APK. First note your api-maree.fr key and favourites.", "Testversion: APK herunterladen, App deinstallieren, dann die APK öffnen. Notiere vorher deinen api-maree.fr-Schlüssel und deine Favoriten.", "Testversie: download de APK, verwijder de app en open dan de APK. Noteer eerst je api-maree.fr-sleutel en je favorieten.", "Versión de prueba: descarga el APK, desinstala la aplicación y abre el APK. Anota antes tu clave de api-maree.fr y tus favoritos.", "Versione di prova: scarica l'APK, disinstalla l'app, poi apri l'APK. Annota prima la chiave api-maree.fr e i preferiti."],
+        ["UpdateDownload"] = ["Télécharger", "Download", "Herunterladen", "Downloaden", "Descargar", "Scarica"],
+        ["UpdateLater"] = ["Plus tard", "Later", "Später", "Later", "Más tarde", "Più tardi"],
+        ["UpdateCheck"] = ["Vérifier les mises à jour", "Check for updates", "Nach Updates suchen", "Controleren op updates", "Buscar actualizaciones", "Cerca aggiornamenti"],
+        ["UpdateChecking"] = ["Vérification…", "Checking…", "Prüfung…", "Controleren…", "Comprobando…", "Controllo…"],
+        ["UpdateNone"] = ["Tu as la dernière version ({0}).", "You have the latest version ({0}).", "Du hast die neueste Version ({0}).", "Je hebt de nieuwste versie ({0}).", "Tienes la última versión ({0}).", "Hai l'ultima versione ({0})."],
+        ["UpdateFailed"] = ["Vérification impossible : GitHub ne répond pas.", "Check failed: GitHub is not responding.", "Prüfung nicht möglich: GitHub antwortet nicht.", "Controle mislukt: GitHub antwoordt niet.", "No se pudo comprobar: GitHub no responde.", "Controllo non riuscito: GitHub non risponde."],
 
         ["OpenGoogle"] = ["Ouvrir dans Google Maps", "Open in Google Maps", "In Google Maps öffnen", "Openen in Google Maps", "Abrir en Google Maps", "Apri in Google Maps"],
         ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
@@ -240,6 +254,8 @@ public static class Localizer
     public static string CountryName(TideCountry country) => Get(country == TideCountry.Belgium ? "Belgium" : "France");
 
     public static string UnitName(WindUnit unit) => Get(unit.ToString());
+
+    public static string UnitName(SpeedUnit unit) => Get(unit.ToString());
 
     public static string UnitSymbol(WindUnit unit) => Get(unit + "Symbol");
 

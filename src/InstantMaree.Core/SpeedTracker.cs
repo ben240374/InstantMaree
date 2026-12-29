@@ -43,6 +43,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     private const double MostSpeed = 100;
 
     private const double LeastStep = 5;
+    private const int SteadyFixes = 4;
     private const int MostPoints = 3000;
 
     private static readonly TimeSpan MostGap = TimeSpan.FromSeconds(20);
@@ -50,6 +51,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     private readonly List<List<(double Latitude, double Longitude)>> _track = [];
     private GpsFix? _anchor;
     private GpsFix? _previous;
+    private readonly List<GpsFix> _recent = [];
     private int _points;
 
     /// <summary>Dernière position retenue.</summary>
@@ -107,11 +109,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
             : follows && _anchor is not null && Distance(_anchor, fix) >= LeastStep ? Bearing(_anchor, fix)
             : Course;
 
-        // Une vitesse déduite de deux positions est trop irrégulière pour faire un record.
-        if (fix.Speed is not null && Speed > Maximum && Speed <= MostSpeed && !(fix.Accuracy > GoodAccuracy))
-        {
-            Maximum = Speed.Value;
-        }
+        UpdateMaximum(fix, follows);
 
         if (!follows || _anchor is null)
         {
@@ -153,7 +151,46 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     public void Interrupt()
     {
         _anchor = _previous = null;
+        _recent.Clear();
         Speed = Course = null;
+    }
+
+    /// <summary>
+    /// Au démarrage, un GPS annonce parfois plusieurs nœuds alors que rien ne bouge. Un maximum
+    /// doit donc tenir sur plusieurs positions, qui doivent aussi avoir vraiment avancé d'autant.
+    /// Une vitesse déduite de deux positions, trop irrégulière, ne compte pas.
+    /// </summary>
+    private void UpdateMaximum(GpsFix fix, bool follows)
+    {
+        if (!follows || fix.Speed is null || fix.Accuracy > GoodAccuracy)
+        {
+            _recent.Clear();
+        }
+
+        if (fix.Speed is null || fix.Accuracy > GoodAccuracy)
+        {
+            return;
+        }
+
+        _recent.Add(fix);
+
+        if (_recent.Count < SteadyFixes)
+        {
+            return;
+        }
+
+        if (_recent.Count > SteadyFixes)
+        {
+            _recent.RemoveAt(0);
+        }
+
+        var steady = _recent.Min(recent => recent.Speed!.Value);
+        var advanced = Distance(_recent[0], fix) / (fix.Time - _recent[0].Time).TotalSeconds;
+
+        if (steady >= LeastSpeed && steady > Maximum && steady <= MostSpeed && advanced > steady / 2)
+        {
+            Maximum = steady;
+        }
     }
 
     /// <summary>Efface le trajet et son maximum ; la distance totale reste.</summary>
@@ -163,6 +200,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
         _track.Clear();
         _points = 0;
         _anchor = null;
+        _recent.Clear();
     }
 
     /// <summary>Distance en mètres sur une sphère.</summary>

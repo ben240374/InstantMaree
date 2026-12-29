@@ -98,6 +98,7 @@ public partial class MonthView : TabView
         _shown = wanted;
         _days = TideDays.Calendar(Main.Events, Main.Today, Main.Port);
         PortLabel.Text = Main.Port.Name;
+        PortLabel.FontSize = Math.Min(20, TitleSize.For(Main.Port.Name));
         PeriodLabel.Text = _days.Count == 0
             ? Localizer.Get("CalendarTitle")
             : $"{_days[0].Date.ToString("d MMM", Localizer.Culture)} – {_days[^1].Date.ToString("d MMM yyyy", Localizer.Culture)}";

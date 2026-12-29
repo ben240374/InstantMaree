@@ -32,14 +32,16 @@ public partial class MainPage : ContentPage
     private DateOnly _today;
     private bool _opening;
     private readonly AppSettings _settings;
+    private readonly UpdateChecker _updates;
     private PointF _touch;
     private int _taps;
 
-    public MainPage(MainViewModel viewModel, AppSettings settings, IServiceProvider services)
+    public MainPage(MainViewModel viewModel, AppSettings settings, UpdateChecker updates, IServiceProvider services)
     {
         InitializeComponent();
         _services = services;
         _settings = settings;
+        _updates = updates;
         BindingContext = _viewModel = viewModel;
         Dial.Drawable = _drawable;
         Dial.StartInteraction += (_, e) => _touch = e.Touches[0];
@@ -70,6 +72,7 @@ public partial class MainPage : ContentPage
         _timer.Start();
         _ = _viewModel.LoadAsync();
         _ = _viewModel.LoadWeatherAsync();
+        _ = _updates.CheckQuietlyAsync();
         _screens[_current]?.Shown();
     }
 

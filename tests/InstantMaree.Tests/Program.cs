@@ -529,6 +529,62 @@ await Test("Compteur : cap déduit du trajet quand le GPS donne zéro, vitesse t
     Equal(trip, tracker.Trip);
 });
 
+await Test("Compteur : un pic de vitesse sans déplacement ne fait pas un maximum", () =>
+{
+    var tracker = new SpeedTracker();
+
+    // Vu sur un vrai téléphone : plusieurs nœuds annoncés au démarrage, sur place.
+    foreach (var (t, speed) in new[] { (0, 4.5), (1, 4.4), (2, 4.5), (3, 4.6), (4, 4.5), (5, 0.0) })
+    {
+        tracker.Add(Fix(t, t % 2, 0, speed));
+    }
+
+    Equal(0.0, tracker.Maximum);
+
+    // En route : un pic isolé non plus.
+    for (var t = 6; t < 30; t++)
+    {
+        tracker.Add(Fix(t, 5.0 * (t - 5), 0, t == 20 ? 12 : 5));
+    }
+
+    Near(5, tracker.Maximum, 0.001);
+});
+
+await Test("Coordonnées : degrés et minutes décimales", () =>
+{
+    Equal("47°28,924' N   3°07,051' W", Coordinates.Format(47 + 28.924 / 60, -(3 + 7.051 / 60), french));
+    Equal("48°00,000' S   0°00,000' E", Coordinates.Format(-47.99999999, 0, french));
+    Equal("16°13.500' N   61°32.700' W", Coordinates.Format(16.225, -61.545, CultureInfo.GetCultureInfo("en-GB")));
+});
+
+string Release(string tag, bool trial = true, bool draft = false, string file = "InstantMaree.apk", string root = "https://github.com/ben240374/InstantMaree/releases/download/") =>
+    $$"""{"tag_name":"{{tag}}","draft":{{(draft ? "true" : "false")}},"prerelease":{{(trial ? "true" : "false")}},"assets":[{"name":"01.png","browser_download_url":"{{root}}x/01.png"},{"name":"{{file}}","browser_download_url":"{{root}}{{tag}}/{{file}}"}]}""";
+
+await Test("Mises à jour : la plus récente, essais seulement à défaut de version définitive", async () =>
+{
+    var current = new Version(1, 4, 0);
+    Equal(null, AppReleaseClient.Newer("[]", current));
+    Equal(null, AppReleaseClient.Newer($"[{Release("v1.4.0-essai.20")},{Release("v1.3.0-essai.19")}]", current));
+
+    var found = AppReleaseClient.Newer($"[{Release("v1.10.0-essai.30")},{Release("v1.9.0-essai.29")}]", current)!;
+    Equal(new Version(1, 10, 0), found.Version);
+    True(found.IsTrial);
+    Equal("https://github.com/ben240374/InstantMaree/releases/download/v1.10.0-essai.30/InstantMaree.apk", found.Download.AbsoluteUri);
+
+    found = AppReleaseClient.Newer($"[{Release("v2.0.0-essai.40")},{Release("v1.5.0", trial: false)}]", new Version(1, 4))!;
+    Equal(new Version(1, 5, 0), found.Version);
+    True(!found.IsTrial);
+    Equal(null, AppReleaseClient.Newer($"[{Release("v2.0.0-essai.40")},{Release("v1.4", trial: false)}]", current));
+
+    // Brouillon, essai raté, version sans APK ou fichier venu d'ailleurs : rien.
+    Equal(null, AppReleaseClient.Newer($"[{Release("v3.0.0", draft: true)},{Release("echec-41")},{Release("v3.0.0", file: "notes.txt")},{Release("v3.0.0", root: "https://exemple.org/")}]", current));
+
+    var api = new FakeApi { Body = $"[{Release("v1.5.0", trial: false)}]" };
+    Equal(new Version(1, 5, 0), (await new AppReleaseClient(new HttpClient(api)).FindNewerAsync(current))!.Version);
+    Equal("https://api.github.com/repos/ben240374/InstantMaree/releases?per_page=20", api.Address);
+    Equal(null, api.Authorization);
+});
+
 await Test("Compteur : vitesse déduite des positions si le GPS ne la donne pas", () =>
 {
     var tracker = new SpeedTracker();

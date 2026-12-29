@@ -150,6 +150,11 @@ def vitesse():
     assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
     description = trouver(r"TRIP .*ODO").get("content-desc")
     assert re.search(r"max 1[34],", description) and re.search(r"cap 31\d° NO", description), "maximum ou cap incorrect"
+    coordonnees = trouver(r"^48°\d\d,\d{3}' N   2°\d\d,\d{3}' W$").get("text")
+    attendues = [abs(v) % 1 * 60 for v in (latitude, longitude)]
+    lues = [float(t.replace(",", ".")) for t in re.findall(r"°(\d\d,\d{3})'", coordonnees)]
+    print("coordonnées :", coordonnees, flush=True)
+    assert all(abs(a - b) < .02 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
     assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
     toucher(r"^Unité de vitesse, NŒUDS$")
     kmh, unite, trajet_km, _ = compteur()
@@ -195,6 +200,21 @@ def vitesse():
     trouver(r"^Saint-Malo\. ")
     time.sleep(3)
     assert not ecoutes(), "le GPS reste demandé sur un autre onglet"
+
+    # Réglages : carte terrestre et km/h.
+    toucher(r"^Réglages$")
+    toucher(r"^Unité de vitesse, mph$")
+    toucher(r"^km/h$")
+    toucher(r"^Carte du compteur, Marine")
+    toucher(r"^Terrestre$")
+    capture("39-reglages-vitesse")
+    adb("shell", "input", "keyevent", "BACK")
+    toucher(r"^Vitesse$")
+    assert compteur()[1] in (None, "KM/H"), "unité des réglages ignorée"
+    trouver(r"^Unité de vitesse, KM/H$")
+    time.sleep(6)
+    capture("40-vitesse-terrestre")
+    toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)
 
 def onglets():
@@ -253,6 +273,9 @@ def onglets():
     trouver(r"^Saint-Malo\. ")
     print("onglets, balayage et impression corrects", flush=True)
 
+# Largeur d'un téléphone étroit (355 dp) : c'est là que les textes risquent d'être coupés.
+DENSITE_TELEPHONE = "488"
+
 def lancer():
     adb("shell", "am", "force-stop", PAQUET)
     adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
@@ -284,6 +307,7 @@ def parcours():
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     # Animations de l'application actives, comme sur un vrai téléphone ; sans elles, le tour d'horloge est instantané.
     adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
+    adb("shell", "wm", "density", DENSITE_TELEPHONE)
     adb("shell", "input", "keyevent", "BACK")
     adb("install", "-r", APK)
     adb("logcat", "-c", controle=False)
@@ -291,6 +315,15 @@ def parcours():
     trouver(r"^Oostende", essais=40)
     capture("01-accueil")
     verifier_disposition("Oostende")
+
+    # Version plus récente sur GitHub : seulement quand cet essai porte un numéro ancien (branche essai/).
+    if re.search(r"versionName=0\.", adb("shell", "dumpsys", "package", PAQUET)):
+        trouver(r"^Version \d+\.\d+\.\d+ available$", essais=20, defiler=True)
+        capture("41-mise-a-jour")
+        toucher(r"^Later$")
+        assert not any(re.search(r" available$", n.get("text") or "") for n in elements()), "bannière encore là"
+        print("annonce de mise à jour correcte", flush=True)
+        return
     trouver(r"^Oostende\. (Rising|Falling), ≈ \d\.\d m\. HIGH TIDE \d\d:\d\d\. LOW TIDE \d\d:\d\d\.$")
 
     toucher(r"^Settings$")
@@ -301,21 +334,32 @@ def parcours():
     capture("02-reglages")
 
     # Clé de démonstration publiée dans la documentation d'api-maree.fr (quelques ports).
-    champ = next(n for n in elements() if n.get("class", "").endswith("EditText") and n.get("password") == "true")
-    x, y = centre(champ)
-    adb("shell", "input", "tap", str(x), str(y))
+    def champ_cle():
+        for _ in range(6):
+            champ = next((n for n in elements() if n.get("class", "").endswith("EditText") and n.get("password") == "true"), None)
+            if champ is not None:
+                x, y = centre(champ)
+                adb("shell", "input", "tap", str(x), str(y))
+                time.sleep(1)
+                return
+            faire_defiler()
+        raise RuntimeError("champ de la clé introuvable")
+
+    champ_cle()
     adb("shell", "input", "text", "cle-fausse")
     adb("shell", "input", "keyevent", "BACK")
-    toucher(r"^Enregistrer et tester$")
+    toucher(r"^Enregistrer et tester$", defiler=True)
     trouver(r"clé api-maree\.fr est refusée", essais=30)
     capture("03-cle-refusee")
-    adb("shell", "input", "tap", str(x), str(y))
+    champ_cle()
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 12)
     adb("shell", "input", "text", "0" * 32)
     adb("shell", "input", "keyevent", "BACK")
-    toucher(r"^Enregistrer et tester$")
+    toucher(r"^Enregistrer et tester$", defiler=True)
     trouver(r"^Clé acceptée", essais=30)
+    toucher(r"^Vérifier les mises à jour$", defiler=True)
+    trouver(r"^Tu as la dernière version|^Version [\d.]+ disponible", essais=20)
 
     trouver(r"^Offrir un café", defiler=True)
     capture("04-a-propos")
@@ -366,7 +410,7 @@ def parcours():
             capture(f"{nom}-{suffixe}")
 
     adb("shell", "wm", "size", "reset")
-    adb("shell", "wm", "density", "reset")
+    adb("shell", "wm", "density", DENSITE_TELEPHONE)
     time.sleep(3)
 
     # Un port de rivière : pas de vagues ; et le vent en km/h.
@@ -403,6 +447,13 @@ def parcours():
     toucher(r"^Aber Wrac", defiler=True)
     trouver(r"^Pas de connexion", essais=30)
     capture("12-sans-donnees")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    toucher(r"^Aber Wrac.*  ")
+    toucher(r"^Rechercher un port$")
+    adb("shell", "input", "text", "utah")
+    toucher(r"Utah")
+    time.sleep(4)
+    capture("13-nom-long")
     assert adb("shell", "pidof", PAQUET).strip(), "l'application ne tourne plus"
 
 try:

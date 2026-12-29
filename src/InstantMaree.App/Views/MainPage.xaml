@@ -18,7 +18,7 @@
                         <VerticalStackLayout.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnChoosePort" />
                         </VerticalStackLayout.GestureRecognizers>
-                        <Label Text="{Binding PortName, StringFormat='{0}  ▾'}" FontFamily="Bold" FontSize="22" LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding PortName, StringFormat='{0}  ▾'}" FontFamily="Bold" FontSize="{Binding PortNameSize}" LineBreakMode="WordWrap" MaxLines="2" />
                         <Label Text="{Binding DateText}" Style="{StaticResource Caption}" FontSize="13" />
                     </VerticalStackLayout>
                     <ImageButton Grid.Column="1" Source="{Binding FavoriteIcon}" Command="{Binding ToggleFavoriteCommand}"
@@ -34,6 +34,17 @@
 
                 <ScrollView x:Name="Panel" Grid.Row="2" SafeAreaEdges="None">
                     <VerticalStackLayout Spacing="10" Padding="0,0,0,12">
+
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding HasUpdate}" Stroke="{StaticResource Aqua}" StrokeThickness="1">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{Binding UpdateTitle}" FontFamily="Bold" FontSize="15" TextColor="{StaticResource Aqua}" />
+                                <Label Text="{Binding UpdateText}" FontSize="13" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Button Text="{DynamicResource L_UpdateLater}" Style="{StaticResource SecondaryButton}" Command="{Binding PostponeUpdateCommand}" />
+                                    <Button Grid.Column="1" Text="{DynamicResource L_UpdateDownload}" Command="{Binding DownloadUpdateCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
 
                         <Border Style="{StaticResource Card}" IsVisible="{Binding HasMessage}" Stroke="{StaticResource Accent}" StrokeThickness="1">
                             <VerticalStackLayout Spacing="10">
@@ -61,7 +72,14 @@
                                 </Border.GestureRecognizers>
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{DynamicResource L_WindGusts}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
-                                    <Label Text="{Binding WindText}" FontFamily="Bold" FontSize="15" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                                    <Label HorizontalTextAlignment="Center" VerticalTextAlignment="Center" LineBreakMode="NoWrap" MinimumHeightRequest="19">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding WindText}" FontFamily="Bold" FontSize="{Binding WindTextSize}" />
+                                                <Span Text="{Binding WindUnitText}" FontFamily="SemiBold" FontSize="10" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
                                 </VerticalStackLayout>
                             </Border>
                         </Grid>

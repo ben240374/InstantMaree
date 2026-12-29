@@ -9,6 +9,7 @@ public sealed class AppSettings
     private const string FavoritesKey = "favorites";
     private const string WindUnitKey = "wind_unit";
     private const string SpeedUnitKey = "speed_unit";
+    private const string SeamarksKey = "speed_seamarks";
     private const string TripKey = "speed_trip";
     private const string OdometerKey = "speed_odometer";
     private const string MaximumKey = "speed_maximum";
@@ -30,6 +31,13 @@ public sealed class AppSettings
     {
         get => Enum.TryParse<SpeedUnit>(Preferences.Default.Get(SpeedUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : SpeedUnit.Knots;
         set => Preferences.Default.Set(SpeedUnitKey, value.ToString());
+    }
+
+    /// <summary>Carte du compteur : marine, avec balises et bouées, ou terrestre.</summary>
+    public bool Seamarks
+    {
+        get => Preferences.Default.Get(SeamarksKey, true);
+        set => Preferences.Default.Set(SeamarksKey, value);
     }
 
     /// <summary>Le compteur reprend là où il en était.</summary>

@@ -38,29 +38,29 @@
                 <DataTemplate x:DataType="views:WeatherDay">
                     <VerticalStackLayout Padding="6,10,6,4" Spacing="2">
                         <Label Text="{Binding Name}" FontFamily="Bold" FontSize="15" TextColor="{StaticResource Accent}" />
-                        <Grid ColumnDefinitions="44,34,44,46,10*,11*" ColumnSpacing="4">
-                            <Label Grid.Column="3" Text="{DynamicResource L_Rain}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
-                            <Label Grid.Column="4" Text="{DynamicResource L_WindGusts}" Style="{StaticResource Caption}" FontSize="11" LineBreakMode="NoWrap" />
-                            <Label Grid.Column="5" Text="{Binding WavesCaption}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="End" LineBreakMode="NoWrap" />
+                        <Grid ColumnDefinitions="40,30,32,40,11*,10*" ColumnSpacing="2">
+                            <Label Grid.Column="3" Text="{DynamicResource L_Rain}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                            <Label Grid.Column="4" Text="{DynamicResource L_WindGusts}" Style="{StaticResource Caption}" FontSize="10" LineBreakMode="NoWrap" />
+                            <Label Grid.Column="5" Text="{Binding WavesCaption}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="End" LineBreakMode="NoWrap" />
                         </Grid>
                     </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.GroupHeaderTemplate>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="views:WeatherRow">
-                    <Grid ColumnDefinitions="44,34,44,46,10*,11*" ColumnSpacing="4" Padding="6,0" HeightRequest="46">
-                        <Label Text="{Binding Hour}" FontFamily="SemiBold" FontSize="14" VerticalOptions="Center" LineBreakMode="NoWrap" />
-                        <Image Grid.Column="1" Source="{Binding Icon}" WidthRequest="32" HeightRequest="32" VerticalOptions="Center" SemanticProperties.Description="{Binding Sky}" />
-                        <Label Grid.Column="2" Text="{Binding Temperature}" FontFamily="Bold" FontSize="15" HorizontalTextAlignment="Center" VerticalOptions="Center" LineBreakMode="NoWrap" />
-                        <Label Grid.Column="3" Text="{Binding Rain}" FontSize="13" TextColor="#8CC8F0" HorizontalTextAlignment="Center" VerticalOptions="Center" LineBreakMode="NoWrap" />
-                        <Grid Grid.Column="4" ColumnDefinitions="20,*" ColumnSpacing="4">
-                            <Image Source="icon_wind_arrow.png" WidthRequest="18" HeightRequest="18" Rotation="{Binding WindRotation}" VerticalOptions="Center" />
-                            <Label Grid.Column="1" Text="{Binding Wind}" FontFamily="Bold" FontSize="15" VerticalOptions="Center" LineBreakMode="NoWrap" />
+                    <!-- Première ligne : tout ce qui est en gras, à la même hauteur. Seconde : le détail de la houle. -->
+                    <Grid ColumnDefinitions="40,30,32,40,11*,10*" ColumnSpacing="2" RowDefinitions="24,14" Padding="6,4" HeightRequest="46">
+                        <Label Text="{Binding Hour}" FontFamily="SemiBold" FontSize="13" VerticalOptions="Center" LineBreakMode="NoWrap" />
+                        <Image Grid.Column="1" Source="{Binding Icon}" WidthRequest="28" HeightRequest="28" VerticalOptions="Center" SemanticProperties.Description="{Binding Sky}" />
+                        <Label Grid.Column="2" Text="{Binding Temperature}" FontFamily="Bold" FontSize="14" HorizontalTextAlignment="Center" VerticalOptions="Center" LineBreakMode="NoWrap" />
+                        <Label Grid.Column="3" Text="{Binding Rain}" FontSize="12" TextColor="#8CC8F0" HorizontalTextAlignment="Center" VerticalOptions="Center" LineBreakMode="NoWrap" />
+                        <Grid Grid.Column="4" ColumnDefinitions="18,*" ColumnSpacing="4">
+                            <Image Source="icon_wind_arrow.png" WidthRequest="16" HeightRequest="16" Rotation="{Binding WindRotation}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding Wind}" FontFamily="Bold" FontSize="14" VerticalOptions="Center" LineBreakMode="NoWrap" />
                         </Grid>
-                        <VerticalStackLayout Grid.Column="5" VerticalOptions="Center">
-                            <Label Text="{Binding Waves}" FontFamily="Bold" FontSize="15" HorizontalTextAlignment="End" LineBreakMode="NoWrap" />
-                            <Label Text="{Binding Swell}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="End" LineBreakMode="NoWrap" IsVisible="{Binding HasSwell}" />
-                        </VerticalStackLayout>
+                        <Label Grid.Column="5" Text="{Binding Waves}" FontFamily="Bold" FontSize="14" HorizontalTextAlignment="End" VerticalOptions="Center" LineBreakMode="NoWrap" />
+                        <Label Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Text="{Binding Swell}" Style="{StaticResource Caption}" FontSize="10"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" LineBreakMode="NoWrap" />
                     </Grid>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

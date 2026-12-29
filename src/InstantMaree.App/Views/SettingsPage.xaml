@@ -14,6 +14,12 @@
                     <Label Text="{DynamicResource L_WindUnit}" Style="{StaticResource Heading}" />
                     <Picker x:Name="Units" SelectedIndexChanged="OnUnit" TextColor="White" FontFamily="SemiBold"
                             SemanticProperties.Description="{DynamicResource L_WindUnit}" />
+                    <Label Text="{DynamicResource L_SpeedUnit}" Style="{StaticResource Heading}" />
+                    <Picker x:Name="SpeedUnits" SelectedIndexChanged="OnSpeedUnit" TextColor="White" FontFamily="SemiBold"
+                            SemanticProperties.Description="{DynamicResource L_SpeedUnit}" />
+                    <Label Text="{DynamicResource L_SpeedMap}" Style="{StaticResource Heading}" />
+                    <Picker x:Name="SpeedMaps" SelectedIndexChanged="OnSpeedMap" TextColor="White" FontFamily="SemiBold"
+                            SemanticProperties.Description="{DynamicResource L_SpeedMap}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -64,6 +70,9 @@
                         </VerticalStackLayout>
                     </Grid>
 
+                    <Button x:Name="UpdateButton" Text="{DynamicResource L_UpdateCheck}" Style="{StaticResource SecondaryButton}" Clicked="OnUpdate" />
+                    <Label x:Name="UpdateStatus" FontSize="13" TextColor="{StaticResource Aqua}" IsVisible="False" />
+                    <Button x:Name="DownloadButton" Text="{DynamicResource L_UpdateDownload}" Clicked="OnDownload" IsVisible="False" />
                     <Button Text="{DynamicResource L_Support}" Clicked="OnSupport" />
                     <Button Text="{DynamicResource L_SourceCode}" Style="{StaticResource SecondaryButton}" Clicked="OnSourceCode" />
                     <Label Text="© 2026 Benoît Barbaix · MIT" Style="{StaticResource Caption}" />
