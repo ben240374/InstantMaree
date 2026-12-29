@@ -203,7 +203,7 @@ def vitesse():
 
     # Réglages : carte terrestre et km/h.
     toucher(r"^Réglages$")
-    toucher(r"^Unité de vitesse, mph$")
+    toucher(r"^Unité de vitesse, Nœuds$")
     toucher(r"^km/h$")
     toucher(r"^Carte du compteur, Marine")
     toucher(r"^Terrestre$")
