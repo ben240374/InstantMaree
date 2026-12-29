@@ -270,6 +270,8 @@ def verifier_disposition(port, couche=False):
 def parcours():
     # Les boîtes « ne répond pas » de l'écran d'accueil virtuel masqueraient l'application.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    # Animations de l'application actives, comme sur un vrai téléphone ; sans elles, le tour d'horloge est instantané.
+    adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
     adb("shell", "input", "keyevent", "BACK")
     adb("install", "-r", APK)
     adb("logcat", "-c", controle=False)
