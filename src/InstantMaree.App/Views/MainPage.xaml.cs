@@ -18,7 +18,7 @@ public partial class MainPage : ContentPage
     /// <summary>Deux touches rapprochées : zoom. Cinq : un tour d'horloge.</summary>
     private const int ZoomTaps = 2;
     private const int SpinTaps = 5;
-    private static readonly TimeSpan TapGap = TimeSpan.FromMilliseconds(320);
+    private static readonly TimeSpan TapGap = TimeSpan.FromMilliseconds(400);
 
     private readonly MainViewModel _viewModel;
     private readonly IServiceProvider _services;

@@ -86,7 +86,7 @@ def toucher_cadran(fois, attente="0"):
     """Touches rapprochées au centre du cadran, puis capture dans la même commande pour ne pas perdre de temps."""
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", trouver(r"^Saint-Malo\. ").get("bounds")))
     x, y = (x1 + x2) // 2, (y1 + y2) // 2
-    adb("shell", ";".join([f"cmd input tap {x} {y}"] * fois + [f"sleep {attente}", "screencap -p /sdcard/c.png"]))
+    adb("shell", f"cmd input tap {x} {y} & sleep .15; " * fois + f"wait; sleep {attente}; screencap -p /sdcard/c.png")
     return adb("exec-out", "cat", "/sdcard/c.png", binaire=True), (x1, y1, x2, y2)
 
 def difference(a, b, zone):
