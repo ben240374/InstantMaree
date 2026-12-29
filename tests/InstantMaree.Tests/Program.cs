@@ -414,6 +414,152 @@ await Test("Météo : une demande par heure, copie hors ligne, houle en panne sa
     Equal(TideError.Network, data.Error);
 });
 
+await Test("Nuit : bascule au lever et au coucher du Soleil", () =>
+{
+    foreach (var day in new[] { "2026-12-28T12:00", "2027-06-21T12:00" })
+    {
+        var sky = Sky.At(Utc(day), 48.65, -2.01, bessin.TimeZone);
+
+        foreach (var (time, nightBefore) in new[] { (sky.Sunrise!.Value, true), (sky.Sunset!.Value, false) })
+        {
+            Equal(nightBefore, Sky.IsNight(time.AddMinutes(-2), 48.65, -2.01));
+            Equal(!nightBefore, Sky.IsNight(time.AddMinutes(2), 48.65, -2.01));
+        }
+    }
+});
+
+await Test("Tour d'horloge : la flèche tourne, sans ses durées", () =>
+{
+    var clock = TideClock.At(events, Utc("2026-12-27T14:05"));
+    var shapes = DialScene.Build(clock, 1000, 1000, bessin.TimeZone, 2, labels, 180);
+    Equal(36, shapes.OfType<DialText>().Count());
+    var still = DialScene.Build(clock, 1000, 1000, bessin.TimeZone, 2, labels).OfType<DialPolygon>().Last();
+    var turned = shapes.OfType<DialPolygon>().Last();
+    Near(1000, still.Points[0].X + turned.Points[0].X, 0.001);
+    Near(1000, still.Points[0].Y + turned.Points[0].Y, 0.001);
+});
+
+var start = Utc("2026-12-29T16:00");
+GpsFix Fix(double seconds, double north, double east, double? speed = null, double? accuracy = 4, double? course = null) =>
+    new(start.AddSeconds(seconds), 48.65 + north / 111_195.0, -2.05 + east / (111_195.0 * Math.Cos(48.65 * Math.PI / 180)), accuracy, speed, course);
+
+await Test("Compteur : un mille marin à 14,2 nœuds donne un mille au trajet et au total", () =>
+{
+    var tracker = new SpeedTracker(odometer: 1852 * 10);
+    var speed = 14.2 * SpeedUnits.Knot;
+    var seconds = 1852 / speed;
+    Equal(TrackChange.Segment, tracker.Add(Fix(0, 0, 0, speed)));
+
+    for (var t = 1.0; t < seconds; t++)
+    {
+        tracker.Add(Fix(t, speed * t, 0, speed));
+    }
+
+    tracker.Add(Fix(seconds + 1, speed * (seconds + 1), 0, speed));
+    Near(14.2, SpeedUnits.Speed(tracker.Speed!.Value, SpeedUnit.Knots), 0.001);
+    Near(26.3, SpeedUnits.Speed(tracker.Speed!.Value, SpeedUnit.KilometersPerHour), 0.01);
+    Near(16.34, SpeedUnits.Speed(tracker.Speed!.Value, SpeedUnit.MilesPerHour), 0.01);
+    Near(1, SpeedUnits.Distance(tracker.Trip, SpeedUnit.Knots), 0.01);
+    Near(11, SpeedUnits.Distance(tracker.Odometer, SpeedUnit.Knots), 0.01);
+    Near(0, tracker.Course!.Value, 0.5);
+    Equal(1, tracker.Track.Count);
+});
+
+await Test("Compteur : à l'arrêt, une heure de GPS qui flotte ne compte rien", () =>
+{
+    var tracker = new SpeedTracker();
+    var random = new Random(3);
+
+    for (var t = 0; t < 3600; t++)
+    {
+        tracker.Add(Fix(t, random.NextDouble() * 6 - 3, random.NextDouble() * 6 - 3, random.NextDouble() * 0.25));
+    }
+
+    Equal(0.0, tracker.Trip);
+    Equal(0.0, tracker.Speed);
+    Equal(null, tracker.Course);
+});
+
+await Test("Compteur : écran éteint, saut, position vague ou en désordre ne comptent pas", () =>
+{
+    var tracker = new SpeedTracker();
+    tracker.Add(Fix(0, 0, 0, 5));
+    tracker.Add(Fix(2, 10, 0, 5));
+    Near(10, tracker.Trip, 0.01);
+
+    tracker.Interrupt();
+    Equal(null, tracker.Speed);
+    Equal(TrackChange.Segment, tracker.Add(Fix(5, 3000, 0, 5)));
+    Near(10, tracker.Trip, 0.01);
+
+    Equal(TrackChange.Segment, tracker.Add(Fix(60, 5000, 0, 5)));
+    Equal(TrackChange.Segment, tracker.Add(Fix(61, 9000, 0, 5)));
+    Near(10, tracker.Trip, 0.01);
+
+    Equal(TrackChange.None, tracker.Add(Fix(62, 9900, 0, null, 800)));
+    Near(5, tracker.Speed!.Value, 0.001);
+    Equal(TrackChange.None, tracker.Add(Fix(61, 9100, 0, 5)));
+    Equal(TrackChange.Point, tracker.Add(Fix(63, 9010, 0, 5)));
+    Near(20, tracker.Trip, 0.01);
+
+    tracker.Add(Fix(90, 9900, 0, null, 800));
+    Equal(null, tracker.Speed);
+});
+
+await Test("Compteur : vitesse déduite des positions si le GPS ne la donne pas", () =>
+{
+    var tracker = new SpeedTracker();
+    tracker.Add(Fix(0, 0, 0));
+    Equal(null, tracker.Speed);
+    tracker.Add(Fix(2, 0, -12));
+    Near(6, tracker.Speed!.Value, 0.01);
+    Near(270, tracker.Course!.Value, 0.5);
+    tracker.ResetTrip();
+    Equal(0.0, tracker.Trip);
+    Equal(0.0, tracker.Maximum);
+    Equal(0, tracker.Track.Count);
+    Near(12, tracker.Odometer, 0.01);
+    Equal(TrackChange.Segment, tracker.Add(Fix(3, 0, -18)));
+});
+
+await Test("Compteur : long trajet, tracé allégé et distance intacte", () =>
+{
+    var tracker = new SpeedTracker();
+    var all = 0;
+
+    for (var t = 0; t <= 10_000; t++)
+    {
+        all += tracker.Add(Fix(t, 0, 7.0 * t, 7)) == TrackChange.All ? 1 : 0;
+    }
+
+    True(all > 0);
+    True(tracker.Track.Sum(s => s.Count) <= 3000);
+    Near(70_000, tracker.Trip, 20);
+});
+
+await Test("Demi-cadran : dans la surface, échelles et graduations rondes", () =>
+{
+    foreach (var (unit, speed, scale) in new[]
+    {
+        (SpeedUnit.Knots, 14.2, 40), (SpeedUnit.Knots, 41, 80), (SpeedUnit.KilometersPerHour, 130, 160),
+        (SpeedUnit.MilesPerHour, 12, 50), (SpeedUnit.MilesPerHour, 70, 100),
+    })
+    {
+        Equal(scale, SpeedUnits.Scale(speed, unit));
+        var reading = new SpeedReading(speed, scale, "NŒUDS", "cap 312° NO", "6,8 NM", "12 345 NM", "max 18,6", french);
+
+        foreach (var (w, h) in new[] { (412.0, 412 * SpeedScene.Ratio), (440.0, 440 * SpeedScene.Ratio), (300.0, 200.0) })
+        {
+            var shapes = SpeedScene.Build(reading, w, h);
+            True(shapes.OfType<DialLine>().All(l => Math.Min(l.X1, l.X2) >= 0 && Math.Max(l.X1, l.X2) <= w && Math.Max(l.Y1, l.Y2) <= h && Math.Min(l.Y1, l.Y2) >= 0), "trait hors surface");
+            True(shapes.OfType<DialText>().All(t => t.X > 0 && t.X < w && t.Y > 0 && t.Y < h), "texte hors surface");
+            True(shapes.OfType<DialText>().Any(t => t.Value == scale.ToString(CultureInfo.InvariantCulture)));
+        }
+    }
+
+    True(SpeedScene.Build(new SpeedReading(null, 40, "", "", "", "", "", french), 412, 243).OfType<DialText>().Any(t => t.Value == "–"));
+});
+
 Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
 return failures == 0 ? 0 : 1;
 
@@ -495,6 +641,7 @@ void RenderSamples(string folder)
         Save("fleche-" + n, DialScene.Build(TideClock.At(events, Utc(t)), 1000, 1000, bessin.TimeZone, 2, labels));
     }
 
+    Save("vitesse", SpeedScene.Build(new SpeedReading(14.2, 40, "NŒUDS ▾", "cap 312° NO", "6,8 NM", "128 NM", "max 18,6", french), 1000, 1000 * SpeedScene.Ratio));
     Save("jour", DayScene.Build(BelgianTides.For(ostend), new DateOnly(2026, 12, 28), Utc("2026-12-28T09:30"), 1000, 600, ostend, french));
 
     foreach (var angle in new[] { 40.0, 112, 178, 230, 300 })

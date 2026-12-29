@@ -8,6 +8,10 @@ public sealed class AppSettings
     private const string PortKey = "port";
     private const string FavoritesKey = "favorites";
     private const string WindUnitKey = "wind_unit";
+    private const string SpeedUnitKey = "speed_unit";
+    private const string TripKey = "speed_trip";
+    private const string OdometerKey = "speed_odometer";
+    private const string MaximumKey = "speed_maximum";
     private const string ApiKeyKey = "api_maree_key";
 
     public TidePort Port
@@ -20,6 +24,25 @@ public sealed class AppSettings
     {
         get => Enum.TryParse<WindUnit>(Preferences.Default.Get(WindUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : WindUnit.Knots;
         set => Preferences.Default.Set(WindUnitKey, value.ToString());
+    }
+
+    public SpeedUnit SpeedUnit
+    {
+        get => Enum.TryParse<SpeedUnit>(Preferences.Default.Get(SpeedUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : SpeedUnit.Knots;
+        set => Preferences.Default.Set(SpeedUnitKey, value.ToString());
+    }
+
+    /// <summary>Le compteur reprend là où il en était.</summary>
+    public static SpeedTracker ReadTracker() => new(
+        Preferences.Default.Get(TripKey, 0.0),
+        Preferences.Default.Get(OdometerKey, 0.0),
+        Preferences.Default.Get(MaximumKey, 0.0));
+
+    public static void SaveTracker(SpeedTracker tracker)
+    {
+        Preferences.Default.Set(TripKey, tracker.Trip);
+        Preferences.Default.Set(OdometerKey, tracker.Odometer);
+        Preferences.Default.Set(MaximumKey, tracker.Maximum);
     }
 
     public IReadOnlyList<TidePort> Favorites =>

@@ -80,6 +80,14 @@ public static class Sky
                 : null;
     }
 
+    /// <summary>Le Soleil est couché : son bord supérieur est sous l'horizon, réfraction comprise.</summary>
+    public static bool IsNight(DateTimeOffset now, double latitude, double longitude)
+    {
+        var (time, observer) = (Time(now), new Observer(latitude, longitude, 0));
+        var sun = Astronomy.Equator(Body.Sun, time, observer, EquatorEpoch.OfDate, Aberration.Corrected);
+        return Astronomy.Horizon(time, observer, sun.ra, sun.dec, Refraction.None).altitude < -0.833;
+    }
+
     /// <summary>Phases principales comprises dans une période.</summary>
     public static IReadOnlyList<MoonQuarter> Quarters(DateTimeOffset from, DateTimeOffset to) =>
         [.. Following(from).TakeWhile(quarter => quarter.Time < to)];

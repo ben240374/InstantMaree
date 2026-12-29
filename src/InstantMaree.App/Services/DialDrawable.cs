@@ -16,6 +16,12 @@ public sealed class DialDrawable : IDrawable
 
     public DialLabels? Labels { get; set; }
 
+    /// <summary>1 à la taille normale ; plus, le cadran grossit autour de son centre.</summary>
+    public double Zoom { get; set; } = 1;
+
+    /// <summary>Rotation ajoutée à la flèche pendant un tour d'horloge.</summary>
+    public double Spin { get; set; }
+
     public void Draw(ICanvas canvas, RectF area)
     {
         if (Labels is null)
@@ -25,7 +31,16 @@ public sealed class DialDrawable : IDrawable
 
         canvas.Antialias = true;
 
-        foreach (var shape in DialScene.Build(Clock, area.Width, area.Height, Port.TimeZone, Port.HeightDecimals, Labels))
+        if (Zoom > 1)
+        {
+            var frame = new PathF();
+            frame.AppendRoundedRectangle(area, 24);
+            canvas.ClipPath(frame);
+            canvas.Translate(area.Center.X * (float)(1 - Zoom), area.Center.Y * (float)(1 - Zoom));
+            canvas.Scale((float)Zoom, (float)Zoom);
+        }
+
+        foreach (var shape in DialScene.Build(Clock, area.Width, area.Height, Port.TimeZone, Port.HeightDecimals, Labels, Spin))
         {
             canvas.SaveState();
             Draw(canvas, shape);

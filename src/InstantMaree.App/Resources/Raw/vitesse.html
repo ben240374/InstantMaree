@@ -1,0 +1,64 @@
+<style>
+.leaflet-control-attribution { font-size: 9px; }
+.leaflet-bottom { bottom: var(--bas, 0); }
+.nuit .fond { filter: invert(1) hue-rotate(180deg) saturate(.75) brightness(.62); }
+.nuit .balises { filter: drop-shadow(0 0 .6px #DBE9F2); opacity: .9; }
+.nuit .leaflet-container { background: #0E2233; }
+.nuit .leaflet-control-attribution { background: rgba(19, 35, 60, .7); color: #CFE0E8; }
+.nuit .leaflet-control-attribution a { color: #9FD8D2; }
+</style>
+<script>
+const carte = L.map('carte', { zoomControl: false }).setView([__LATITUDE__, __LONGITUDE__], 14);
+carte.attributionControl.setPrefix(false);
+carte.attributionControl.setPosition('bottomleft');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  className: 'fond', maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+}).addTo(carte);
+L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+  className: 'balises', minZoom: 9, maxZoom: 18, attribution: '<a href="https://www.openseamap.org">OpenSeaMap</a>'
+}).addTo(carte);
+
+const trace = L.polyline([], { color: '#F7A824', weight: 4, opacity: .9, dashArray: '1 8', interactive: false }).addTo(carte);
+let troncons = [], ancre = [.5, .5], ici = null, suivre = true, cercle = null, repere = null;
+carte.on('dragstart', () => { suivre = false; });
+carte.on('zoomend', () => { if (suivre) centrer(false); });
+
+/* Le bateau se place au milieu de la partie que le compteur ne cache pas. */
+function centrer(anime) {
+  if (!ici) return;
+  const z = carte.getZoom(), t = carte.getSize();
+  const p = carte.project(ici, z).add([t.x * (.5 - ancre[0]), t.y * (.5 - ancre[1])]);
+  carte.panTo(carte.unproject(p, z), { animate: anime, duration: .8, easeLinearity: 1 });
+}
+function disposer(x, y, bas) {
+  ancre = [x, y];
+  document.documentElement.style.setProperty('--bas', bas + 'px');
+  carte.invalidateSize({ animate: false });
+  if (suivre) centrer(false);
+}
+function recentrer() { suivre = true; centrer(true); }
+function nuit(oui) { document.body.classList.toggle('nuit', oui); }
+
+/* Un point à l'arrêt ; une flèche dans le sens de la marche dès que le cap est connu. */
+function placer(latitude, longitude, precision, cap) {
+  ici = L.latLng(latitude, longitude);
+  if (!repere) {
+    cercle = L.circle(ici, { radius: precision, stroke: false, fillColor: '#F7A824', fillOpacity: .18, interactive: false }).addTo(carte);
+    repere = L.marker(ici, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20],
+      html: '<svg width="40" height="40" viewBox="-20 -20 40 40"><circle r="8" fill="#F7A824" stroke="#fff" stroke-width="3"/><path d="M0,-17 L11,12 L0,6 L-11,12 Z" fill="#F7A824" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg>' }) }).addTo(carte);
+  }
+  cercle.setLatLng(ici).setRadius(precision);
+  repere.setLatLng(ici);
+  const dessin = repere.getElement().firstChild;
+  dessin.children[0].style.display = cap === null ? '' : 'none';
+  dessin.children[1].style.display = cap === null ? 'none' : '';
+  dessin.style.transform = cap === null ? '' : 'rotate(' + cap + 'deg)';
+  if (suivre) centrer(true);
+}
+function tracer(tout) { troncons = tout; trace.setLatLngs(troncons); }
+function ajouter(latitude, longitude, nouveau) {
+  if (nouveau || !troncons.length) troncons.push([]);
+  troncons[troncons.length - 1].push([latitude, longitude]);
+  trace.setLatLngs(troncons);
+}
+</script></body></html>

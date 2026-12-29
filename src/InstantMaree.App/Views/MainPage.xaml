@@ -92,48 +92,55 @@
             </Grid>
         </Grid>
 
-        <Grid x:Name="Bar" Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*">
+        <Grid x:Name="Bar" Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*">
             <VerticalStackLayout x:Name="TabClock" Grid.Column="0" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabClock}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabClock}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabClock}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
             <VerticalStackLayout x:Name="TabDay" Grid.Column="1" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabDay}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabDay}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabDay}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
             <VerticalStackLayout x:Name="TabMonth" Grid.Column="2" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabMonth}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabMonth}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabMonth}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
             <VerticalStackLayout x:Name="TabWeather" Grid.Column="3" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabWeather}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabWeather}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabWeather}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
             <VerticalStackLayout x:Name="TabMoon" Grid.Column="4" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabMoon}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabMoon}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabMoon}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
             <VerticalStackLayout x:Name="TabMap" Grid.Column="5" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabMap}">
                 <VerticalStackLayout.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTab" />
                 </VerticalStackLayout.GestureRecognizers>
                 <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
-                <Label Text="{DynamicResource L_TabMap}" Style="{StaticResource Caption}" FontSize="11" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                <Label Text="{DynamicResource L_TabMap}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+            </VerticalStackLayout>
+            <VerticalStackLayout x:Name="TabSpeed" Grid.Column="6" Padding="0,7,0,6" Spacing="2" SemanticProperties.Description="{DynamicResource L_TabSpeed}">
+                <VerticalStackLayout.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTab" />
+                </VerticalStackLayout.GestureRecognizers>
+                <Image WidthRequest="25" HeightRequest="25" HorizontalOptions="Center" />
+                <Label Text="{DynamicResource L_TabSpeed}" Style="{StaticResource Caption}" FontSize="10" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
             </VerticalStackLayout>
         </Grid>
     </Grid>

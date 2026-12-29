@@ -11,6 +11,12 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
 
+  <!-- Compteur de vitesse : position lue seulement quand cet écran est affiché. -->
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-feature android:name="android.hardware.location" android:required="false" />
+  <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
   <!-- Depuis Android 11, il faut déclarer ce qu'on veut ouvrir : navigateur et messagerie. -->
   <queries>
     <intent>

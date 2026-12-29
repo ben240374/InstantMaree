@@ -82,6 +82,109 @@ def verifier_lune():
     print(f"Lune : {attendu} % affichés, {mesure:.0f} % clairs à l'écran", flush=True)
     assert abs(mesure - attendu) < 12, f"ombre de la Lune incorrecte : {mesure:.0f} % au lieu de {attendu} %"
 
+def toucher_cadran(fois, attente="0"):
+    """Touches rapprochées au centre du cadran, puis capture dans la même commande pour ne pas perdre de temps."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", trouver(r"^Saint-Malo\. ").get("bounds")))
+    x, y = (x1 + x2) // 2, (y1 + y2) // 2
+    adb("shell", ";".join([f"cmd input tap {x} {y}"] * fois + [f"sleep {attente}", "screencap -p /sdcard/c.png"]))
+    return adb("exec-out", "cat", "/sdcard/c.png", binaire=True), (x1, y1, x2, y2)
+
+def difference(a, b, zone):
+    """Part des pixels du cadran nettement différents entre deux captures."""
+    from io import BytesIO
+    from PIL import Image, ImageChops
+    a, b = (Image.open(BytesIO(i)).convert("L").crop(zone) for i in (a, b))
+    histogramme = ImageChops.difference(a, b).histogram()
+    return sum(histogramme[40:]) / sum(histogramme)
+
+def cadran_anime():
+    """Double touche : zoom ; cinq touches : la flèche fait un tour et revient."""
+    avant = adb("exec-out", "screencap", "-p", binaire=True)
+    zoom, zone = toucher_cadran(2, "1.2")
+    (SORTIE / "31-zoom.png").write_bytes(zoom)
+    retour, _ = toucher_cadran(2, "1.2")
+    tour, _ = toucher_cadran(5, "0.5")
+    (SORTIE / "32-tour.png").write_bytes(tour)
+    time.sleep(2)
+    fin = adb("exec-out", "screencap", "-p", binaire=True)
+    mesures = [difference(avant, i, zone) for i in (zoom, retour, tour, fin)]
+    print("cadran :", " ".join(f"{m:.3f}" for m in mesures), flush=True)
+    assert mesures[0] > .05 and mesures[1] < .02 and .002 < mesures[2] and mesures[3] < .02, "zoom ou tour d'horloge incorrect"
+
+def position(latitude, longitude, noeuds=0):
+    adb("emu", "geo", "fix", f"{longitude:.6f}", f"{latitude:.6f}", "0", "10", str(noeuds))
+
+def compteur():
+    """Lit la description du cadran de vitesse : (vitesse, unité, trajet, distance totale)."""
+    texte = trouver(r"TRIP .*ODO", essais=20).get("content-desc")
+    print("compteur :", texte, flush=True)
+    m = re.match(r"([\d,]+|–)(?: (\S+))?,.*TRIP ([\d,]+) \S+, ODO ([\d,]+)", texte)
+    nombre = lambda t: None if t == "–" else float(t.replace(",", "."))
+    return nombre(m[1]), m[2], nombre(m[3]), nombre(m[4])
+
+def vitesse():
+    """Une sortie en mer simulée : 14,2 nœuds au départ de Saint-Malo, cap au nord-ouest."""
+    latitude, longitude = 48.6480, -2.0400
+    position(latitude, longitude)
+    toucher(r"^Vitesse$")
+    trouver(r"While using the app", essais=15)
+    capture("33-autorisation")
+    toucher(r"^While using the app$")
+    trouver(r"^GPS ±", essais=30)
+    capture("34-vitesse-arret")
+    for _ in range(60):
+        latitude += 7.305 * .669 / 111195
+        longitude -= 7.305 * .743 / (111195 * .6607)
+        position(latitude, longitude, 14.2)
+        time.sleep(.9)
+    capture("35-vitesse")
+    noeuds, unite, trajet, total = compteur()
+    assert unite == "NŒUDS" and noeuds and 11 < noeuds < 18, "vitesse incorrecte"
+    assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
+    toucher(r"^Unité de vitesse, NŒUDS$")
+    kmh, unite, trajet_km, _ = compteur()
+    assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and abs(trajet_km - trajet * 1.852) < .2, "conversion incorrecte"
+    toucher(r"^Unité de vitesse, KM/H$")
+    toucher(r"^Unité de vitesse, MPH$")
+
+    # Écran éteint : deux milles parcourus ne doivent rien ajouter.
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    time.sleep(3)
+    print("GPS écran éteint :", [l.strip()[:150] for l in adb("shell", "dumpsys", "location").splitlines()
+                                 if PAQUET in l and "Request[" in l and "+registration" not in l and "-registration" not in l][:4], flush=True)
+    for _ in range(12):
+        latitude += .0028
+        position(latitude, longitude, 14.2)
+        time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    trouver(r"^GPS ±", essais=30)
+    position(latitude, longitude)
+    time.sleep(4)
+    apres = compteur()
+    assert abs(apres[2] - trajet) < .06, "le trajet a compté écran éteint"
+
+    toucher(r"^Remettre le trajet à zéro$")
+    capture("36-remise-a-zero")
+    toucher(r"^Effacer$")
+    _, _, trajet, reste = compteur()
+    assert trajet == 0 and reste > .1, "remise à zéro incorrecte"
+
+    # Une mer où il fait jour quand il fait nuit à Saint-Malo : la carte doit y être claire.
+    position(16.2250, -61.5450)
+    time.sleep(12)
+    capture("37-vitesse-guadeloupe")
+    position(48.6500, -2.0500)
+    time.sleep(8)
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    time.sleep(4)
+    capture("38-vitesse-paysage")
+    adb("shell", "settings", "put", "system", "user_rotation", "0")
+    time.sleep(4)
+    adb("shell", "input", "keyevent", "BACK")
+    trouver(r"^Saint-Malo\. ")
+    print("vitesse correcte", flush=True)
+
 def onglets():
     """Parcourt les écrans par balayage, puis imprime le calendrier."""
     balayer()
@@ -218,6 +321,8 @@ def parcours():
     capture("07-saint-malo")
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     onglets()
+    cadran_anime()
+    vitesse()
 
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "settings", "put", "system", "user_rotation", "1")
@@ -241,7 +346,7 @@ def parcours():
         time.sleep(3)
         verifier_disposition("Saint-Malo", couche)
         capture(nom)
-        for onglet, suffixe in ((r"^Jour$", "jour"), (r"^30 jours$", "calendrier"), (r"^Météo$", "meteo"), (r"^Lune$", "lune")):
+        for onglet, suffixe in ((r"^Jour$", "jour"), (r"^30 jours$", "calendrier"), (r"^Météo$", "meteo"), (r"^Lune$", "lune"), (r"^Vitesse$", "vitesse")):
             toucher(onglet)
             time.sleep(1)
             capture(f"{nom}-{suffixe}")

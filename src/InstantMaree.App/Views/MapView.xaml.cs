@@ -18,7 +18,7 @@ public partial class MapView : TabView
         : base(main)
     {
         InitializeComponent();
-        Map.UserAgent = $"InstantMaree/{AppInfo.Current.VersionString} (Android; +https://github.com/ben240374/InstantMaree)";
+        Map.UserAgent = MapPage.UserAgent;
     }
 
     private string Position => string.Create(CultureInfo.InvariantCulture, $"{Main.Port.Latitude:F5},{Main.Port.Longitude:F5}");
@@ -38,18 +38,11 @@ public partial class MapView : TabView
 
         try
         {
-            await using var stream = await FileSystem.OpenAppPackageFileAsync("carte.html");
-            using var reader = new StreamReader(stream);
-            var html = await reader.ReadToEndAsync();
+            var page = await MapPage.LoadAsync("carte.html", port);
 
             if (_shown == port)
             {
-                Map.Source = new HtmlWebViewSource
-                {
-                    Html = html
-                        .Replace("__LATITUDE__", port.Latitude.ToString(CultureInfo.InvariantCulture))
-                        .Replace("__LONGITUDE__", port.Longitude.ToString(CultureInfo.InvariantCulture)),
-                };
+                Map.Source = page;
             }
         }
         catch (Exception exception)

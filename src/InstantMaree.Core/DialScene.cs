@@ -48,8 +48,9 @@ public static class DialScene
     private const double RimWidth = 22;
     private const double SeaTravel = 230;
 
+    /// <param name="spin">Rotation ajoutée à la flèche, en degrés, le temps d'un tour d'horloge.</param>
     public static IReadOnlyList<DialShape> Build(
-        TideClock? clock, double width, double height, TimeZoneInfo zone, int heightDecimals, DialLabels labels)
+        TideClock? clock, double width, double height, TimeZoneInfo zone, int heightDecimals, DialLabels labels, double spin = 0)
     {
         var shapes = new List<DialShape>();
         var outer = Math.Min(width, height) / 2 - 2;
@@ -135,7 +136,7 @@ public static class DialScene
         // Le côté du haut regarde toujours la pleine mer, celui du bas la basse mer.
         void AddNeedle(TideClock state)
         {
-            var angle = state.NeedleAngle;
+            var angle = (state.NeedleAngle + spin) % 360;
 
             // Près de la verticale, la pointe toucherait les titres : la flèche raccourcit un peu.
             var tilt = Math.Min(Math.Min(angle, 360 - angle), Math.Abs(180 - angle));
@@ -161,6 +162,12 @@ public static class DialScene
 
             shapes.Add(new DialDisc(cx, cy, 25 * u, White, null, White));
             shapes.Add(new DialDisc(cx, cy, 11 * u, Orange, null, Orange));
+
+            // Pendant le tour, les durées tourneraient avec la flèche sans rien dire de juste.
+            if (spin != 0)
+            {
+                return;
+            }
 
             var next = Durations.Until(state.TimeToNext);
             var since = Durations.Since(state.Now - state.Previous.Time);

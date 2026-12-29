@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:TabView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:views="clr-namespace:InstantMaree.App.Views"
+               x:Class="InstantMaree.App.Views.SpeedView">
+    <Grid>
+        <WebView x:Name="Map" Navigating="OnNavigating" Navigated="OnNavigated" BackgroundColor="{StaticResource CardColor}" />
+
+        <Border BackgroundColor="#E013233C" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="12,6" Margin="12"
+                HorizontalOptions="Start" VerticalOptions="Start" InputTransparent="True">
+            <VerticalStackLayout>
+                <Label x:Name="Status" FontFamily="SemiBold" FontSize="13" />
+                <Label Text="{DynamicResource L_NotForNavigation}" Style="{StaticResource Caption}" FontSize="10" />
+            </VerticalStackLayout>
+        </Border>
+
+        <VerticalStackLayout Spacing="10" Margin="12" HorizontalOptions="End" VerticalOptions="Start">
+            <ImageButton Source="icon_recenter.png" Clicked="OnRecenter" Style="{StaticResource IconButton}" BackgroundColor="#E61A2E4A"
+                         CornerRadius="24" SemanticProperties.Description="{DynamicResource L_Recenter}" />
+            <ImageButton Source="icon_reset.png" Clicked="OnReset" Style="{StaticResource IconButton}" BackgroundColor="#E61A2E4A"
+                         CornerRadius="24" SemanticProperties.Description="{DynamicResource L_ResetTrip}" />
+        </VerticalStackLayout>
+
+        <Grid x:Name="Meter" VerticalOptions="End" HorizontalOptions="Center" WidthRequest="360" HeightRequest="212">
+            <GraphicsView x:Name="Gauge" InputTransparent="True" />
+            <!-- Zone de toucher sur le nom de l'unité, dessiné par le cadran. -->
+            <ContentView x:Name="UnitButton" BackgroundColor="Transparent" HorizontalOptions="Center" VerticalOptions="Start">
+                <ContentView.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnUnit" />
+                </ContentView.GestureRecognizers>
+            </ContentView>
+        </Grid>
+
+        <Border x:Name="Notice" Style="{StaticResource Card}" Margin="28" MaximumWidthRequest="420" VerticalOptions="Center" IsVisible="False">
+            <VerticalStackLayout Spacing="12">
+                <Label x:Name="NoticeText" FontSize="14" />
+                <Button x:Name="NoticeButton" Clicked="OnNotice" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</views:TabView>

@@ -11,6 +11,14 @@ public partial class MainPage : ContentPage
     private const int WeatherTab = 3;
     private const int MoonTab = 4;
     private const int MapTab = 5;
+    private const int SpeedTab = 6;
+
+    private const double DialZoom = 1.5;
+
+    /// <summary>Deux touches rapprochées : zoom. Cinq : un tour d'horloge.</summary>
+    private const int ZoomTaps = 2;
+    private const int SpinTaps = 5;
+    private static readonly TimeSpan TapGap = TimeSpan.FromMilliseconds(320);
 
     private readonly MainViewModel _viewModel;
     private readonly IServiceProvider _services;
@@ -18,18 +26,24 @@ public partial class MainPage : ContentPage
     private readonly IDispatcherTimer _timer;
     private (double Width, double Height) _arranged;
     private readonly View[] _tabs;
-    private readonly TabView?[] _screens = new TabView?[6];
+    private readonly TabView?[] _screens = new TabView?[7];
     private int _current;
     private int _minute = -1;
     private DateOnly _today;
     private bool _opening;
+    private readonly AppSettings _settings;
+    private PointF _touch;
+    private int _taps;
 
-    public MainPage(MainViewModel viewModel, IServiceProvider services)
+    public MainPage(MainViewModel viewModel, AppSettings settings, IServiceProvider services)
     {
         InitializeComponent();
         _services = services;
+        _settings = settings;
         BindingContext = _viewModel = viewModel;
         Dial.Drawable = _drawable;
+        Dial.StartInteraction += (_, e) => _touch = e.Touches[0];
+        Dial.EndInteraction += OnDialTouched;
         _viewModel.DialChanged += (_, _) => RedrawDial();
 
         // L'aiguille avance d'un demi-degré par minute : cinq secondes suffisent largement.
@@ -37,14 +51,18 @@ public partial class MainPage : ContentPage
         _timer.Interval = TimeSpan.FromSeconds(5);
         _timer.Tick += (_, _) => OnTimer();
 
-        _tabs = [TabClock, TabDay, TabMonth, TabWeather, TabMoon, TabMap];
+        _tabs = [TabClock, TabDay, TabMonth, TabWeather, TabMoon, TabMap, TabSpeed];
         _viewModel.DataChanged += (_, _) => _screens[_current]?.Reload();
         _viewModel.WeatherChanged += (_, _) => (_screens[_current] as WeatherView)?.Reload();
         Swipe.Detected += OnSwipe;
         ShowTabs();
     }
 
-    public void Pause() => _timer.Stop();
+    public void Pause()
+    {
+        _timer.Stop();
+        _screens[_current]?.Hidden();
+    }
 
     public void Resume()
     {
@@ -52,6 +70,7 @@ public partial class MainPage : ContentPage
         _timer.Start();
         _ = _viewModel.LoadAsync();
         _ = _viewModel.LoadWeatherAsync();
+        _screens[_current]?.Shown();
     }
 
     /// <summary>Le bouton Retour d'Android ramène d'abord à l'horloge.</summary>
@@ -103,8 +122,8 @@ public partial class MainPage : ContentPage
 
     private void OnSwipe(int step)
     {
-        // Sur la carte, le doigt déplace la carte ; sous une autre page, le geste ne nous concerne pas.
-        if (_current != MapTab && Navigation.NavigationStack.Count == 1 && !_opening)
+        // Sur les cartes, le doigt déplace la carte ; sous une autre page, le geste ne nous concerne pas.
+        if (_current is not (MapTab or SpeedTab) && Navigation.NavigationStack.Count == 1 && !_opening)
         {
             Select(_current + step);
         }
@@ -119,6 +138,7 @@ public partial class MainPage : ContentPage
         }
 
         var direction = Math.Sign(index - _current);
+        _screens[_current]?.Hidden();
         _current = index;
 
         if (index != ClockTab && _screens[index] is null)
@@ -130,6 +150,7 @@ public partial class MainPage : ContentPage
 
         ShowTabs();
         _screens[index]?.Reload();
+        _screens[index]?.Shown();
 
         var visible = index == ClockTab ? (View)Root : _screens[index]!;
         visible.CancelAnimations();
@@ -159,14 +180,17 @@ public partial class MainPage : ContentPage
             case MoonTab:
                 return new MoonView(_viewModel);
 
-            default:
+            case MapTab:
                 return new MapView(_viewModel);
+
+            default:
+                return new SpeedView(_viewModel, _settings);
         }
     }
 
     private void ShowTabs()
     {
-        string[] names = ["clock", "day", "month", "weather", "moon", "map"];
+        string[] names = ["clock", "day", "month", "weather", "moon", "map", "speed"];
         Root.IsVisible = _current == ClockTab;
 
         for (var i = 0; i < _tabs.Length; i++)
@@ -243,6 +267,63 @@ public partial class MainPage : ContentPage
         _drawable.Labels = Localizer.DialLabels;
         Dial.Invalidate();
     }
+
+    /// <summary>
+    /// Compte les touches rapprochées sur le cadran. Un compteur unique distingue le zoom
+    /// du tour d'horloge, ce que des gestes « double » et « quintuple » séparés ne feraient pas.
+    /// </summary>
+    private async void OnDialTouched(object? sender, TouchEventArgs e)
+    {
+        // Un glissement change d'écran : ce n'est pas une touche.
+        if (e.Touches.Length == 0 || e.Touches[0].Distance(_touch) > 20)
+        {
+            _taps = 0;
+            return;
+        }
+
+        var taps = ++_taps;
+
+        if (taps == SpinTaps)
+        {
+            SpinNeedle();
+        }
+
+        await Task.Delay(TapGap);
+
+        // Une autre touche a suivi : c'est elle qui conclura.
+        if (taps != _taps)
+        {
+            return;
+        }
+
+        _taps = 0;
+
+        if (taps == ZoomTaps)
+        {
+            ZoomDial();
+        }
+    }
+
+    private void ZoomDial()
+    {
+        var target = _drawable.Zoom > 1 ? 1 : DialZoom;
+        AnimateDial("Zoom", _drawable.Zoom, target, 200, Easing.CubicOut, zoom => _drawable.Zoom = zoom);
+    }
+
+    private void SpinNeedle() => AnimateDial("Spin", 0, 360, 1600, Easing.CubicInOut, turn => _drawable.Spin = turn % 360);
+
+    private void AnimateDial(string name, double from, double to, uint length, Easing easing, Action<double> apply) =>
+        new Animation(
+            value =>
+            {
+                apply(value);
+                Dial.Invalidate();
+            },
+            from, to, easing).Commit(this, name, rate: 16, length: length, finished: (_, _) =>
+            {
+                apply(to);
+                Dial.Invalidate();
+            });
 
     private async void OnChoosePort(object? sender, EventArgs e) => await OpenAsync<PortsPage>();
 

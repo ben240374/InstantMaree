@@ -10,6 +10,8 @@ La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 - **Calendrier à 30 jours**, imprimable sur une page A4 (ou en PDF).
 - **Météo** : temps, température, vent, rafales, vagues et houle, heure par heure sur trois jours. Vent en nœuds, km/h ou Beaufort.
 - **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases, durée du jour et écart avec la veille, saint du jour (en français).
+- **Vitesse** : compteur GPS (nœuds, km/h ou mph), cap, trajet et distance totale, sur une carte avec balises et bouées, claire le jour et sombre la nuit. Le GPS ne fonctionne que sur cet écran, téléphone allumé.
+- **Zoom** du cadran en double touche.
 - **Carte** du port, avec ouverture dans Google Maps et itinéraire.
 - Ports favoris, affichage téléphone et tablette, portrait et paysage.
 - Français, anglais, allemand, néerlandais, espagnol, italien.
@@ -24,6 +26,10 @@ La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 | France | 139 ports et sites, de Dunkerque à Saint-Jean-de-Luz | [api-maree.fr](https://api-maree.fr), avec une clé personnelle |
 
 Pour la France, chacun crée son compte sur api-maree.fr et saisit sa clé dans les réglages. Elle est chiffrée sur l'appareil. Les marées des 30 jours suivants sont gardées en mémoire pour fonctionner sans réseau.
+
+## Localisation
+
+La position n'est lue que sur l'écran Vitesse. L'application ne l'enregistre pas et ne l'envoie à personne ; seuls les serveurs de cartes voient, comme pour toute carte en ligne, quelle zone est affichée.
 
 ## Compiler
 
@@ -63,6 +69,7 @@ L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les 
 - Lune et Soleil : [Astronomy Engine](https://github.com/cosinekitty/astronomy) de Don Cross, licence MIT.
 - Image de la Lune, d'après le [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) : NASA's Scientific Visualization Studio.
 - Carte : © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, affichée avec [Leaflet](https://leafletjs.com) (BSD-2-Clause).
+- Balises et bouées : [OpenSeaMap](https://www.openseamap.org) ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). Données saisies par des bénévoles, à ne pas utiliser pour la navigation.
 - Position de certains ports : [GeoNames](https://www.geonames.org) (CC BY 4.0). Positions indicatives.
 - Police Montserrat, licence [SIL OFL](docs/OFL-Montserrat.txt).
 
