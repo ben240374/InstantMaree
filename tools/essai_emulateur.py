@@ -122,6 +122,13 @@ def compteur():
     nombre = lambda t: None if t == "–" else float(t.replace(",", "."))
     return nombre(m[1]), m[2], nombre(m[3]), nombre(m[4])
 
+def ecoutes():
+    """Demandes de position en cours pour l'application, d'après Android (hors historique)."""
+    lignes = [l.strip()[:170] for l in adb("shell", "dumpsys", "location").splitlines()
+              if re.match(rf"\s*\d+/{re.escape(PAQUET)}\S* .*Request\[", l)]
+    print("demandes de position :", lignes, flush=True)
+    return lignes
+
 def vitesse():
     """Une sortie en mer simulée : 14,2 nœuds au départ de Saint-Malo, cap au nord-ouest."""
     latitude, longitude = 48.6480, -2.0400
@@ -138,8 +145,11 @@ def vitesse():
         position(latitude, longitude, 14.2)
         time.sleep(.9)
     capture("35-vitesse")
+    assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
     noeuds, unite, trajet, total = compteur()
-    assert unite == "NŒUDS" and noeuds and 11 < noeuds < 18, "vitesse incorrecte"
+    assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
+    description = trouver(r"TRIP .*ODO").get("content-desc")
+    assert re.search(r"max 1[34],", description) and re.search(r"cap 31\d° NO", description), "maximum ou cap incorrect"
     assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
     toucher(r"^Unité de vitesse, NŒUDS$")
     kmh, unite, trajet_km, _ = compteur()
@@ -150,8 +160,8 @@ def vitesse():
     # Écran éteint : deux milles parcourus ne doivent rien ajouter.
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
     time.sleep(3)
-    print("GPS écran éteint :", [l.strip()[:150] for l in adb("shell", "dumpsys", "location").splitlines()
-                                 if PAQUET in l and "Request[" in l and "+registration" not in l and "-registration" not in l][:4], flush=True)
+    time.sleep(7)
+    assert not ecoutes(), "le GPS reste demandé écran éteint"
     for _ in range(12):
         latitude += .0028
         position(latitude, longitude, 14.2)
@@ -183,6 +193,8 @@ def vitesse():
     time.sleep(4)
     adb("shell", "input", "keyevent", "BACK")
     trouver(r"^Saint-Malo\. ")
+    time.sleep(3)
+    assert not ecoutes(), "le GPS reste demandé sur un autre onglet"
     print("vitesse correcte", flush=True)
 
 def onglets():

@@ -47,9 +47,13 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
 
     private static readonly TimeSpan MostGap = TimeSpan.FromSeconds(20);
 
+    /// <summary>Court, car certains GPS cessent de donner la vitesse à l'arrêt.</summary>
+    private static readonly TimeSpan SpeedKept = TimeSpan.FromSeconds(5);
+
     private readonly List<List<(double Latitude, double Longitude)>> _track = [];
     private GpsFix? _anchor;
     private GpsFix? _previous;
+    private DateTimeOffset? _measuredAt;
     private int _points;
 
     /// <summary>Dernière position retenue.</summary>
@@ -90,6 +94,18 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
             return TrackChange.None;
         }
 
+        // Android mêle au GPS des positions du réseau, sans vitesse et moins justes : tant que
+        // le GPS mesure la vitesse, elles feraient sauter le point et gonfleraient la distance.
+        if (fix.Speed is null && _measuredAt is { } measured && fix.Time - measured <= SpeedKept)
+        {
+            return TrackChange.None;
+        }
+
+        if (fix.Speed is not null)
+        {
+            _measuredAt = fix.Time;
+        }
+
         var before = _previous;
         var elapsed = before is null ? TimeSpan.MaxValue : fix.Time - before.Time;
         var moved = before is null ? 0 : Distance(before, fix);
@@ -99,9 +115,15 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
 
         var speed = fix.Speed ?? (follows ? moved / elapsed.TotalSeconds : null);
         Speed = speed is null ? null : speed < LeastSpeed ? 0 : speed;
-        Course = Speed > 0 ? fix.Course ?? (follows && moved > 1 ? Bearing(before!, fix) : Course) : null;
 
-        if (Speed > Maximum && Speed <= MostSpeed && !(fix.Accuracy > GoodAccuracy))
+        // Zéro tout rond est ce que donnent des appareils qui ne connaissent pas la direction.
+        Course = Speed is not > 0 ? null
+            : fix.Course is > 0 and var given ? given
+            : follows && _anchor is not null && Distance(_anchor, fix) >= LeastStep ? Bearing(_anchor, fix)
+            : Course;
+
+        // Une vitesse déduite de deux positions est trop irrégulière pour faire un record.
+        if (fix.Speed is not null && Speed > Maximum && Speed <= MostSpeed && !(fix.Accuracy > GoodAccuracy))
         {
             Maximum = Speed.Value;
         }
@@ -146,6 +168,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     public void Interrupt()
     {
         _anchor = _previous = null;
+        _measuredAt = null;
         Speed = Course = null;
     }
 
