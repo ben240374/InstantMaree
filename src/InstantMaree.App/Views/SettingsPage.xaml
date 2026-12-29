@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="InstantMaree.App.Views.SettingsPage"
              Title="{DynamicResource L_Settings}">
-    <ScrollView>
+    <ScrollView x:Name="Scroll">
         <VerticalStackLayout Spacing="12" Padding="12,12,12,24" MaximumWidthRequest="720">
 
             <Border Style="{StaticResource Card}">

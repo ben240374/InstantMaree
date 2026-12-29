@@ -104,6 +104,10 @@ public partial class SettingsPage : ContentPage
         finally
         {
             UpdateButton.IsEnabled = true;
+
+            // Le résultat apparaît sous le bouton, souvent plus bas que l'écran.
+            var last = DownloadButton.IsVisible ? (Element)DownloadButton : UpdateStatus;
+            Dispatcher.Dispatch(() => _ = Scroll.ScrollToAsync(last, ScrollToPosition.End, true));
         }
     }
 
