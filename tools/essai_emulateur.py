@@ -305,13 +305,15 @@ def verifier_disposition(port, couche=False):
     """L'en-tête, le cadran et les détails ne doivent jamais se chevaucher."""
     # Les trois positions viennent du même relevé : sinon, une rotation en cours fausserait la comparaison.
     trouver(rf"^{port}\. ", essais=30)
-    for _ in range(10):
+    for _ in range(20):
         vus = elements()
         places = []
         for motif in (rf"^{port}\. ", rf"^{port}  ", r"^(Marée|Tide)$"):
             n = next((n for n in vus if re.search(motif, n.get("text") or "") or re.search(motif, n.get("content-desc") or "")), None)
             places.append(n is not None and list(map(int, re.findall(r"-?\d+", n.get("bounds")))))
-        if all(places):
+        # Le cadran est à gauche de l'en-tête en paysage, en dessous en portrait : on attend la fin de la rotation.
+        largeur, hauteur = (max(int(re.findall(r"\d+", n.get("bounds"))[i]) for n in vus) for i in (2, 3))
+        if all(places) and (largeur > hauteur) == couche:
             break
         time.sleep(1)
     assert all(places), "écran incomplet"
