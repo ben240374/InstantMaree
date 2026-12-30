@@ -157,6 +157,10 @@ public static class Localizer
         ["DialLimit"] = ["Cadran agrandi sous", "Enlarged dial below", "Vergrößerte Anzeige unter", "Vergrote meter onder", "Velocímetro ampliado por debajo de", "Tachimetro ingrandito sotto"],
         ["Never"] = ["Jamais", "Never", "Nie", "Nooit", "Nunca", "Mai"],
 
+        ["MapTop"] = ["En haut de la carte", "Top of the map", "Oben auf der Karte", "Bovenaan de kaart", "Arriba en el mapa", "In alto sulla mappa"],
+        ["TopNorth"] = ["Toujours le nord", "Always north", "Immer Norden", "Altijd het noorden", "Siempre el norte", "Sempre il nord"],
+        ["TopHeading"] = ["La direction suivie", "Direction of travel", "Die Fahrtrichtung", "De vaarrichting", "La dirección seguida", "La direzione seguita"],
+
         ["OpenGoogle"] = ["Ouvrir dans Google Maps", "Open in Google Maps", "In Google Maps öffnen", "Openen in Google Maps", "Abrir en Google Maps", "Apri in Google Maps"],
         ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
         ["SourceOther"] =

@@ -616,6 +616,33 @@ await Test("Compteur : long trajet, tracé allégé et distance intacte", () =>
     Near(70_000, tracker.Trip, 20);
 });
 
+await Test("Direction en haut : lissée, figée à l'arrêt, juste autour du nord", () =>
+{
+    var filter = new HeadingFilter();
+    True(!filter.Add(90, 0.2));
+    Equal(null, filter.Heading);
+    True(filter.Add(350, 3));
+    Near(350, filter.Heading!.Value, 0.001);
+
+    // De 350° à 10° par le nord, jamais par le sud.
+    for (var i = 0; i < 20; i++)
+    {
+        filter.Add(10, 3);
+        True(filter.Heading >= 350 || filter.Heading <= 10.001, $"{filter.Heading}");
+    }
+
+    Near(10, filter.Heading!.Value, 2);
+
+    // Un cap qui oscille de quelques degrés laisse la carte tranquille.
+    var turns = Enumerable.Range(0, 60).Count(i => filter.Add(10 + (i % 2 == 0 ? 3 : -3), 3));
+    True(turns <= 2, $"{turns}");
+
+    var held = filter.Heading;
+    True(!filter.Add(200, 0.1));
+    True(!filter.Add(null, 5));
+    Equal(held, filter.Heading);
+});
+
 await Test("Cadran : agrandi sous la vitesse choisie, sans va-et-vient", () =>
 {
     var dial = new SpeedDial();

@@ -10,6 +10,7 @@ public sealed class AppSettings
     private const string WindUnitKey = "wind_unit";
     private const string SpeedUnitKey = "speed_unit";
     private const string DialLevelKey = "speed_dial_level";
+    private const string HeadingUpKey = "speed_heading_up";
     private const string SeamarksKey = "speed_seamarks";
     private const string TripKey = "speed_trip";
     private const string OdometerKey = "speed_odometer";
@@ -46,6 +47,13 @@ public sealed class AppSettings
     {
         get => Preferences.Default.Get(SeamarksKey, true);
         set => Preferences.Default.Set(SeamarksKey, value);
+    }
+
+    /// <summary>En haut de la carte du compteur : la direction suivie, ou sinon le nord.</summary>
+    public bool HeadingUp
+    {
+        get => Preferences.Default.Get(HeadingUpKey, false);
+        set => Preferences.Default.Set(HeadingUpKey, value);
     }
 
     /// <summary>Le compteur reprend là où il en était.</summary>

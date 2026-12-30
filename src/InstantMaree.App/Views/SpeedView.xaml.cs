@@ -13,6 +13,11 @@ namespace InstantMaree.App.Views;
 public partial class SpeedView : TabView
 {
     private const double WidestMeter = 440;
+    private const double WidestRose = 170;
+
+    /// <summary>Hauteur prise en haut par l'encart du GPS.</summary>
+    private const double NoticeHeight = 88;
+
     private const string SlideName = "Slide";
 
     /// <summary>Sans position depuis ce délai, la vitesse affichée ne vaut plus rien.</summary>
@@ -25,6 +30,7 @@ public partial class SpeedView : TabView
     private readonly GpsReceiver _gps = new();
     private readonly IDispatcherTimer _watch;
     private readonly SpeedDial _dial = new();
+    private readonly HeadingFilter _heading = new();
     private SpeedReading _reading;
     private int _scale;
     private DateTimeOffset _heardAt = DateTimeOffset.MinValue;
@@ -60,6 +66,7 @@ public partial class SpeedView : TabView
         Refresh();
         UpdateNight();
         ShowSeamarks();
+        ShowOrientation();
         _ = LoadPageAsync();
     }
 
@@ -180,6 +187,12 @@ public partial class SpeedView : TabView
         _heardAt = DateTimeOffset.UtcNow;
         Refresh();
         UpdateNight();
+
+        if (_heading.Add(_tracker.Course, _tracker.Speed))
+        {
+            ShowHeading();
+        }
+
         ShowPosition();
 
         switch (change)
@@ -331,12 +344,14 @@ public partial class SpeedView : TabView
         _night = null;
         ShowSeamarks();
         Arrange();
+        ShowOrientation();
+        ShowHeading();
         UpdateNight();
         ShowTrack();
         ShowPosition();
     }
 
-    /// <summary>Le compteur se pose en bas ; couché, à droite. La carte se centre sur ce qui reste visible.</summary>
+    /// <summary>Le compteur se pose en bas ; couché, à droite. La carte et sa rose se centrent sur ce qui reste visible.</summary>
     private void Arrange()
     {
         if (Width <= 0 || Height <= 0)
@@ -355,9 +370,25 @@ public partial class SpeedView : TabView
         UnitButton.Margin = new Thickness(0, height * 0.24, 0, 0);
         Gauge.Invalidate();
 
-        var x = wide ? (Width - width) / 2 / Width : 0.5;
-        var y = wide ? 0.5 : (Height - height) / 2 / Height;
-        Run($"disposer({Number(x)},{Number(y)},{Number(wide ? 0 : height)})");
+        // La rose des vents tient entre l'encart du GPS et le compteur, avec la direction au-dessus d'elle.
+        double x, y, radius;
+
+        if (wide)
+        {
+            var free = Width - width;
+            radius = Math.Min(Height / 2 - 48, WidestRose);
+            x = free < 600 ? free - radius - 20 : free / 2;
+            y = Height / 2 + 16;
+        }
+        else
+        {
+            var (top, bottom) = (NoticeHeight + 48, Height - height - 14);
+            radius = Math.Min(Math.Min(Width * 0.38, WidestRose), (bottom - top) / 2);
+            x = Width / 2;
+            y = (top + bottom) / 2;
+        }
+
+        Run($"disposer({Number(x)},{Number(y)},{Number(Math.Max(radius, 40))},{Number(wide ? 0 : height)})");
     }
 
     /// <summary>Carte claire de jour, sombre dès le coucher du Soleil, là où l'on se trouve.</summary>
@@ -381,6 +412,21 @@ public partial class SpeedView : TabView
 
     /// <summary>Carte marine ou terrestre, selon les réglages.</summary>
     private void ShowSeamarks() => Run($"marine({(_settings.Seamarks ? "true" : "false")})");
+
+    /// <summary>Points cardinaux dans la langue choisie, et ce qui doit se trouver en haut.</summary>
+    private void ShowOrientation()
+    {
+        Run($"nommer(\"{Localizer.Get("Compass").Replace('|', ' ')}\")");
+        Run($"orienter({(_settings.HeadingUp ? "true" : "false")})");
+    }
+
+    private void ShowHeading()
+    {
+        if (_heading.Heading is { } heading)
+        {
+            Run($"diriger({Number(heading)})");
+        }
+    }
 
     private void ShowPosition()
     {

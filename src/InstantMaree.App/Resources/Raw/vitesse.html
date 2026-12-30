@@ -1,60 +1,159 @@
 <style>
-.leaflet-control-attribution { font-size: 9px; }
-.leaflet-bottom { bottom: var(--bas, 0); }
+html, body { overflow: hidden; }
+#carte { position: absolute; left: 0; top: 0; touch-action: none; }
+#carte.tourne, .rose, .rose b, .tourne .bateau { transition: transform .8s linear; }
 .nuit .fond { filter: invert(1) hue-rotate(180deg) saturate(.75) brightness(.62); }
 .nuit .balises { filter: drop-shadow(0 0 .6px #DBE9F2); opacity: .9; }
 .nuit .leaflet-container { background: #0E2233; }
-.nuit .leaflet-control-attribution { background: rgba(19, 35, 60, .7); color: #CFE0E8; }
-.nuit .leaflet-control-attribution a { color: #9FD8D2; }
+#mentions { position: fixed; left: 0; bottom: 0; z-index: 900; padding: 1px 5px; font: 9px sans-serif; background: rgba(255, 255, 255, .8); color: #333; }
+#mentions a { color: #0078A8; text-decoration: none; }
+.nuit #mentions { background: rgba(19, 35, 60, .7); color: #CFE0E8; }
+.nuit #mentions a { color: #9FD8D2; }
+.rose { position: fixed; z-index: 800; width: 0; height: 0; pointer-events: none; }
+.rose svg { position: absolute; overflow: visible; }
+.rose span { position: absolute; }
+.rose b { position: absolute; left: -15px; top: -11px; width: 30px; height: 22px; border-radius: 11px; background: rgba(19, 35, 60, .86);
+  color: #fff; font: bold 12px/22px sans-serif; text-align: center; }
+.rose span:first-of-type b { background: #F7A824; color: #13233C; }
+#direction { position: fixed; z-index: 810; transform: translate(-50%, -100%); padding: 2px 12px; border-radius: 14px; pointer-events: none;
+  background: #13233C; border: 2px solid #F7A824; color: #fff; font: bold 17px/22px sans-serif; display: none; }
+#direction::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #F7A824; }
 </style>
+<div id="rose" class="rose"></div><div id="direction"></div><div id="mentions"></div>
 <script>
-const carte = L.map('carte', { zoomControl: false }).setView([__LATITUDE__, __LONGITUDE__], 14);
-carte.attributionControl.setPrefix(false);
-carte.attributionControl.setPosition('bottomleft');
+const zone = document.getElementById('carte'), rose = document.getElementById('rose'), direction = document.getElementById('direction');
+const carte = L.map('carte', { zoomControl: false, attributionControl: false }).setView([__LATITUDE__, __LONGITUDE__], 14);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  className: 'fond', maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+  className: 'fond', maxZoom: 18
 }).addTo(carte);
 const balises = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
-  className: 'balises', minZoom: 9, maxZoom: 18, attribution: '<a href="https://www.openseamap.org">OpenSeaMap</a>'
+  className: 'balises', minZoom: 9, maxZoom: 18
 });
-function marine(oui) { if (oui) balises.addTo(carte); else balises.remove(); }
+/* Les mentions sont hors de la carte : elles ne doivent pas tourner avec elle. */
+function marine(oui) {
+  if (oui) balises.addTo(carte); else balises.remove();
+  document.getElementById('mentions').innerHTML = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    + (oui ? ', <a href="https://www.openseamap.org">OpenSeaMap</a>' : '');
+}
+marine(false);
 
 const trace = L.polyline([], { color: '#F7A824', weight: 4, opacity: .9, dashArray: '1 8', interactive: false }).addTo(carte);
-let troncons = [], ancre = [.5, .5], ici = null, suivre = true, cercle = null, repere = null;
+let troncons = [], ici = null, suivre = true, cercle = null, repere = null;
+let place = { x: innerWidth / 2, y: innerHeight / 2, rayon: 100 }, noms = [], marche = false, vue = 0, cap = null, connu = false;
 carte.on('dragstart', () => { suivre = false; });
 carte.on('zoomend', () => { if (suivre) centrer(false); });
 
-/* Le bateau se place au milieu de la partie que le compteur ne cache pas. */
+/* Le bateau se place au milieu de la rose, dans la partie que le compteur ne cache pas. */
 function centrer(anime) {
   if (!ici) return;
   const z = carte.getZoom(), t = carte.getSize();
-  const p = carte.project(ici, z).add([t.x * (.5 - ancre[0]), t.y * (.5 - ancre[1])]);
+  const p = carte.project(ici, z).add(marche ? [0, 0] : [t.x / 2 - place.x, t.y / 2 - place.y]);
   carte.panTo(carte.unproject(p, z), { animate: anime, duration: .8, easeLinearity: 1 });
 }
-function disposer(x, y, bas) {
-  ancre = [x, y];
-  document.documentElement.style.setProperty('--bas', bas + 'px');
+
+/* Nord en haut : la carte occupe l'écran. Direction en haut : elle devient un carré centré
+   sur le bateau, assez grand pour couvrir l'écran dans toutes les orientations. */
+function etendre() {
+  const w = innerWidth, h = innerHeight;
+  const r = marche ? Math.ceil(Math.hypot(Math.max(place.x, w - place.x), Math.max(place.y, h - place.y))) : 0;
+  zone.style.left = (marche ? place.x - r : 0) + 'px';
+  zone.style.top = (marche ? place.y - r : 0) + 'px';
+  zone.style.width = (marche ? 2 * r : w) + 'px';
+  zone.style.height = (marche ? 2 * r : h) + 'px';
+  zone.classList.toggle('tourne', marche);
   carte.invalidateSize({ animate: false });
+  carte.dragging[marche ? 'disable' : 'enable']();
+  carte.options.touchZoom = carte.options.doubleClickZoom = marche ? 'center' : true;
+  tourner();
   if (suivre) centrer(false);
 }
+
+/* « vue » cumule les virages : de 350° à 10°, la carte tourne de 20° et non de 340° dans l'autre sens. */
+function tourner() {
+  const angle = marche ? vue : 0;
+  zone.style.transform = marche ? 'rotate(' + -angle + 'deg)' : '';
+  rose.style.transform = 'rotate(' + -angle + 'deg)';
+  rose.querySelectorAll('b').forEach(b => { b.style.transform = 'rotate(' + angle + 'deg)'; });
+  direction.style.display = marche && connu && noms.length ? 'block' : 'none';
+  if (noms.length) direction.textContent = noms[((Math.round(angle / 45) % 8) + 8) % 8];
+  dessiner();
+}
+
+/* Rose des vents autour du bateau. Les lettres restent droites. */
+function tracerRose() {
+  const r = place.rayon;
+  let traits = '';
+  for (let a = 0; a < 360; a += 15) {
+    const s = Math.sin(a * Math.PI / 180), c = -Math.cos(a * Math.PI / 180);
+    if (a % 45) traits += '<path d="M' + s * (r - 4) + ',' + c * (r - 4) + 'L' + s * (r + 4) + ',' + c * (r + 4) + '"/>';
+  }
+  rose.innerHTML = '<svg width="1" height="1"><g fill="none" stroke="#13233C" stroke-opacity=".75" stroke-width="4"><circle r="' + r + '"/>' + traits
+    + '</g><g fill="none" stroke="#fff" stroke-width="1.500"><circle r="' + r + '"/>' + traits + '</g></svg>'
+    + noms.map((nom, i) => { const a = i * Math.PI / 4;
+      return '<span style="left:' + r * Math.sin(a) + 'px;top:' + -r * Math.cos(a) + 'px"><b>' + nom + '</b></span>'; }).join('');
+  rose.style.left = direction.style.left = place.x + 'px';
+  rose.style.top = place.y + 'px';
+  direction.style.top = (place.y - r - 18) + 'px';
+}
+function disposer(x, y, rayon, bas) {
+  place = { x: x, y: y, rayon: rayon };
+  document.getElementById('mentions').style.bottom = bas + 'px';
+  tracerRose();
+  etendre();
+}
+function nommer(points) { noms = points.split(' '); tracerRose(); tourner(); }
+function orienter(oui) { if (oui !== marche) { marche = oui; etendre(); } }
+function diriger(angle) {
+  if (!suivre && connu) return;
+  vue = connu ? vue + ((angle - vue) % 360 + 540) % 360 - 180 : angle;
+  connu = true;
+  tourner();
+}
 function recentrer() { suivre = true; centrer(true); }
+
+/* Carte tournée : Leaflet ne connaît pas l'angle, le glissement est donc traduit ici. */
+const doigts = new Map();
+let reste = [0, 0];
+zone.addEventListener('pointerdown', e => { if (marche) doigts.set(e.pointerId, [e.clientX, e.clientY]); });
+addEventListener('pointermove', e => {
+  const avant = doigts.get(e.pointerId);
+  if (!avant) return;
+  const dx = e.clientX - avant[0], dy = e.clientY - avant[1];
+  doigts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!marche || doigts.size > 1) return;
+  if (suivre && Math.hypot(dx, dy) < 2) return;
+  suivre = false;
+  const a = vue * Math.PI / 180;
+  // Leaflet ne déplace que de pixels entiers : la fraction est reportée au mouvement suivant.
+  const voulu = [reste[0] - dx * Math.cos(a) + dy * Math.sin(a), reste[1] - dx * Math.sin(a) - dy * Math.cos(a)];
+  const pas = voulu.map(Math.round);
+  reste = [voulu[0] - pas[0], voulu[1] - pas[1]];
+  carte.panBy(pas, { animate: false });
+});
+['pointerup', 'pointercancel'].forEach(nom => addEventListener(nom, e => doigts.delete(e.pointerId)));
 function nuit(oui) { document.body.classList.toggle('nuit', oui); }
 
 /* Un point à l'arrêt ; une flèche dans le sens de la marche dès que le cap est connu. */
-function placer(latitude, longitude, precision, cap) {
+function placer(latitude, longitude, precision, route) {
+  cap = route;
   ici = L.latLng(latitude, longitude);
   if (!repere) {
     cercle = L.circle(ici, { radius: precision, stroke: false, fillColor: '#F7A824', fillOpacity: .18, interactive: false }).addTo(carte);
     repere = L.marker(ici, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20],
-      html: '<svg width="40" height="40" viewBox="-20 -20 40 40"><circle r="8" fill="#F7A824" stroke="#fff" stroke-width="3"/><path d="M0,-17 L11,12 L0,6 L-11,12 Z" fill="#F7A824" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg>' }) }).addTo(carte);
+      html: '<svg class="bateau" width="40" height="40" viewBox="-20 -20 40 40"><circle r="8" fill="#F7A824" stroke="#fff" stroke-width="3"/><path d="M0,-17 L11,12 L0,6 L-11,12 Z" fill="#F7A824" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg>' }) }).addTo(carte);
   }
   cercle.setLatLng(ici).setRadius(precision);
   repere.setLatLng(ici);
+  dessiner();
+  if (suivre) centrer(true);
+}
+function dessiner() {
+  if (!repere) return;
   const dessin = repere.getElement().firstChild;
   dessin.children[0].style.display = cap === null ? '' : 'none';
   dessin.children[1].style.display = cap === null ? 'none' : '';
-  dessin.style.transform = cap === null ? '' : 'rotate(' + cap + 'deg)';
-  if (suivre) centrer(true);
+  // Direction en haut : la flèche garde le même angle que la carte, elle pointe donc toujours vers le haut.
+  dessin.style.transform = cap === null ? '' : 'rotate(' + (marche && connu && suivre ? vue : cap) + 'deg)';
 }
 function tracer(tout) { troncons = tout; trace.setLatLngs(troncons); }
 function ajouter(latitude, longitude, nouveau) {

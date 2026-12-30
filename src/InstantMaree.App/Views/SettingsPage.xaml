@@ -23,6 +23,9 @@
                     <Label Text="{DynamicResource L_SpeedMap}" Style="{StaticResource Heading}" />
                     <Picker x:Name="SpeedMaps" SelectedIndexChanged="OnSpeedMap" TextColor="White" FontFamily="SemiBold"
                             SemanticProperties.Description="{DynamicResource L_SpeedMap}" />
+                    <Label Text="{DynamicResource L_MapTop}" Style="{StaticResource Heading}" />
+                    <Picker x:Name="MapTops" SelectedIndexChanged="OnMapTop" TextColor="White" FontFamily="SemiBold"
+                            SemanticProperties.Description="{DynamicResource L_MapTop}" />
                 </VerticalStackLayout>
             </Border>
 

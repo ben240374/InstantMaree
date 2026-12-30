@@ -208,6 +208,8 @@ def vitesse():
     trouver(r"^Cadran agrandi sous, 10 km/h$")
     toucher(r"^Carte du compteur, Marine")
     toucher(r"^Terrestre$")
+    toucher(r"^En haut de la carte, Toujours le nord$")
+    toucher(r"^La direction suivie$")
     capture("39-reglages-vitesse")
     adb("shell", "input", "keyevent", "BACK")
     toucher(r"^Vitesse$")
@@ -215,6 +217,16 @@ def vitesse():
     trouver(r"^Unité de vitesse, KM/H$")
     time.sleep(6)
     capture("40-vitesse-terrestre")
+
+    # Direction en haut : cap au nord-est, la carte doit tourner et la flèche pointer vers le haut.
+    latitude, longitude = 48.6500, -2.0500
+    for _ in range(25):
+        latitude += 7.305 * .7071 / 111195
+        longitude += 7.305 * .7071 / (111195 * .6607)
+        position(latitude, longitude, 14.2)
+        time.sleep(.9)
+    capture("47-direction-en-haut")
+    assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
     for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (2.8, "0-10", None)):

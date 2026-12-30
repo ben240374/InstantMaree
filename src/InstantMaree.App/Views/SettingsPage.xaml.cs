@@ -54,6 +54,8 @@ public partial class SettingsPage : ContentPage
         ShowDialLimits();
         SpeedMaps.ItemsSource = new List<string> { Localizer.Get("MapSea"), Localizer.Get("MapLand") };
         SpeedMaps.SelectedIndex = _settings.Seamarks ? 0 : 1;
+        MapTops.ItemsSource = new List<string> { Localizer.Get("TopNorth"), Localizer.Get("TopHeading") };
+        MapTops.SelectedIndex = _settings.HeadingUp ? 1 : 0;
         _fillingUnits = false;
     }
 
@@ -91,6 +93,14 @@ public partial class SettingsPage : ContentPage
         if (!_fillingUnits && DialLimits.SelectedIndex >= 0)
         {
             _settings.DialLevel = DialLimits.SelectedIndex;
+        }
+    }
+
+    private void OnMapTop(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && MapTops.SelectedIndex >= 0)
+        {
+            _settings.HeadingUp = MapTops.SelectedIndex == 1;
         }
     }
 
