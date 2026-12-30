@@ -571,6 +571,11 @@ await Test("Mises à jour : la plus récente, essais seulement à défaut de ver
     True(found.IsTrial);
     Equal("https://github.com/ben240374/InstantMaree/releases/download/v1.10.0-essai.30/InstantMaree.apk", found.Download.AbsoluteUri);
 
+    // Préversion nommée par son seul numéro : proposée, avec l'avertissement de désinstallation.
+    found = AppReleaseClient.Newer($"[{Release("v1.6.0")},{Release("v1.5.0-essai.27")}]", current)!;
+    Equal(new Version(1, 6, 0), found.Version);
+    True(found.IsTrial);
+
     found = AppReleaseClient.Newer($"[{Release("v2.0.0-essai.40")},{Release("v1.5.0", trial: false)}]", new Version(1, 4))!;
     Equal(new Version(1, 5, 0), found.Version);
     True(!found.IsTrial);

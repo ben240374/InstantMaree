@@ -116,17 +116,18 @@ jobs:
           name: captures
           path: captures
 
-      # Un essai raté porte un autre nom : l'application ne doit jamais l'annoncer comme nouvelle version.
-      - name: Publier la préversion
-        if: always() && github.ref == 'refs/heads/main'
+      # Une seule publication par numéro de version, et seulement si tout a réussi. Elle reste une
+      # préversion tant que la clé de signature est jetable : l'application prévient alors de désinstaller.
+      - name: Publier la version
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULTAT: ${{ job.status }}
         run: |
           version="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' src/InstantMaree.App/InstantMaree.App.csproj)"
-          tag="v$version-essai.${{ github.run_number }}"
-          [ "$RESULTAT" = success ] || tag="echec-${{ github.run_number }}"
-          mkdir -p captures
-          gh release create "$tag" InstantMaree.apk captures/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Instant Marée $version (essai ${{ github.run_number }})" \
-            --notes "Version d'essai. Désinstaller d'abord un essai précédent. Parcours sur l'appareil virtuel : $RESULTAT."
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::La version $version est déjà publiée : rien à faire."
+            exit 0
+          fi
+          gh release create "v$version" InstantMaree.apk captures/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Instant Marée $version" \
+            --notes "Avant d'installer, désinstaller la version précédente."

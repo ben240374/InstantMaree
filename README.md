@@ -59,7 +59,7 @@ Le script contrôle chaque marée et s'arrête à la moindre anomalie.
 
 ### Signature
 
-L'APK compilé par GitHub est signé avec une clé d'essai jetable, sauf si les secrets `KEYSTORE_BASE64`, `KEYSTORE_ALIAS` et `KEYSTORE_PASSWORD` sont définis dans le dépôt.
+L'APK compilé par GitHub est signé avec une clé jetable, sauf si les secrets `KEYSTORE_BASE64`, `KEYSTORE_ALIAS` et `KEYSTORE_PASSWORD` sont définis dans le dépôt.
 
 ## Crédits
 
