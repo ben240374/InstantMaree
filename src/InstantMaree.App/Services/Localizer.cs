@@ -154,6 +154,9 @@ public static class Localizer
         ["UpdateNone"] = ["Tu as la dernière version ({0}).", "You have the latest version ({0}).", "Du hast die neueste Version ({0}).", "Je hebt de nieuwste versie ({0}).", "Tienes la última versión ({0}).", "Hai l'ultima versione ({0})."],
         ["UpdateFailed"] = ["Vérification impossible : GitHub ne répond pas.", "Check failed: GitHub is not responding.", "Prüfung nicht möglich: GitHub antwortet nicht.", "Controle mislukt: GitHub antwoordt niet.", "No se pudo comprobar: GitHub no responde.", "Controllo non riuscito: GitHub non risponde."],
 
+        ["DialLimit"] = ["Cadran agrandi sous", "Enlarged dial below", "Vergrößerte Anzeige unter", "Vergrote meter onder", "Velocímetro ampliado por debajo de", "Tachimetro ingrandito sotto"],
+        ["Never"] = ["Jamais", "Never", "Nie", "Nooit", "Nunca", "Mai"],
+
         ["OpenGoogle"] = ["Ouvrir dans Google Maps", "Open in Google Maps", "In Google Maps öffnen", "Openen in Google Maps", "Abrir en Google Maps", "Apri in Google Maps"],
         ["Directions"] = ["Itinéraire", "Directions", "Route", "Route", "Cómo llegar", "Indicazioni"],
         ["SourceOther"] =

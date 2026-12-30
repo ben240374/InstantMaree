@@ -9,6 +9,7 @@ public sealed class AppSettings
     private const string FavoritesKey = "favorites";
     private const string WindUnitKey = "wind_unit";
     private const string SpeedUnitKey = "speed_unit";
+    private const string DialLevelKey = "speed_dial_level";
     private const string SeamarksKey = "speed_seamarks";
     private const string TripKey = "speed_trip";
     private const string OdometerKey = "speed_odometer";
@@ -31,6 +32,13 @@ public sealed class AppSettings
     {
         get => Enum.TryParse<SpeedUnit>(Preferences.Default.Get(SpeedUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : SpeedUnit.Knots;
         set => Preferences.Default.Set(SpeedUnitKey, value.ToString());
+    }
+
+    /// <summary>Cran sous lequel le compteur s'agrandit ; voir <see cref="SpeedDial.Limit"/>.</summary>
+    public int DialLevel
+    {
+        get => Math.Clamp(Preferences.Default.Get(DialLevelKey, 1), 0, SpeedDial.Levels - 1);
+        set => Preferences.Default.Set(DialLevelKey, value);
     }
 
     /// <summary>Carte du compteur : marine, avec balises et bouées, ou terrestre.</summary>

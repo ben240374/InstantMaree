@@ -5,7 +5,10 @@ namespace InstantMaree.Core;
 /// <summary>Ce que montre le demi-cadran, textes déjà traduits.</summary>
 /// <param name="Speed">Vitesse dans l'unité choisie ; null tant que le GPS ne la donne pas.</param>
 /// <param name="Scale">Fin de l'échelle.</param>
-public sealed record SpeedReading(double? Speed, int Scale, string Unit, string Course, string Trip, string Odometer, string Maximum, CultureInfo Culture);
+/// <param name="PortLimit">Limite du port à marquer, sur le cadran agrandi ; au-delà, l'arc devient rouge.</param>
+/// <param name="Fill">Part du cadran remplie, pendant que l'arc glisse vers une nouvelle échelle ; sinon déduite de la vitesse.</param>
+public sealed record SpeedReading(double? Speed, int Scale, string Unit, string Course, string Trip, string Odometer, string Maximum, CultureInfo Culture,
+    double? PortLimit = null, double? Fill = null);
 
 /// <summary>Demi-cadran de vitesse, posé au bas de l'écran. Cotes pour une largeur de 412, mises à l'échelle.</summary>
 public static class SpeedScene
@@ -21,6 +24,7 @@ public static class SpeedScene
     private const string White = "#FFFFFF";
     private const string Aqua = "#5FD3C8";
     private const string Orange = "#F7A824";
+    private const string Red = "#FF5A4F";
     private const string Muted = "#9FBBC8";
     private const string Pale = "#CFE0E8";
 
@@ -46,14 +50,13 @@ public static class SpeedScene
             Line(angle, Radius, angle + 3, Radius, 9, Blend((angle + 91.5) / 180));
         }
 
-        // Quatre grandes divisions, ou cinq quand l'échelle est un multiple de 50.
-        var major = reading.Scale / (reading.Scale % 50 == 0 ? 5 : 4);
+        var (major, parts) = Divisions(reading.Scale);
 
-        for (var i = 0; i <= reading.Scale / major * 5; i++)
+        for (var i = 0; i <= reading.Scale / major * parts; i++)
         {
-            var value = major * i / 5.0;
+            var value = (double)major * i / parts;
             var angle = Angle(value);
-            var big = i % 5 == 0;
+            var big = i % parts == 0;
             Line(angle, 182, angle, big ? 171 : 176, big ? 2.4 : 1.4, big ? White : "#7F9BB0");
 
             if (big)
@@ -63,14 +66,24 @@ public static class SpeedScene
             }
         }
 
-        if (reading.Speed is > 0 and { } speed)
+        var fill = Math.Clamp(reading.Fill ?? (reading.Speed ?? 0) / reading.Scale, 0, 1);
+
+        if (fill > 0)
         {
-            var end = Angle(Math.Min(speed, reading.Scale));
+            var end = Angle(fill * reading.Scale);
+
+            // La comparaison porte sur la valeur affichée : 6,04 se lit 6,0 et ne dépasse pas.
+            var tooFast = reading.PortLimit is { } allowed && Math.Round(reading.Speed ?? 0, 1) > Math.Round(allowed, 1);
 
             for (var angle = -HalfSweep; angle < end; angle += 2)
             {
-                Line(angle, 187, Math.Min(angle + 2, end), 187, 5, Orange);
+                Line(angle, 187, Math.Min(angle + 2, end), 187, 5, tooFast ? Red : Orange);
             }
+        }
+
+        if (reading.PortLimit is { } port && port < reading.Scale)
+        {
+            Line(Angle(port), 169, Angle(port), 198, 4, Red);
         }
 
         var digits = reading.Speed is { } shown
@@ -117,6 +130,17 @@ public static class SpeedScene
             }
         }
     }
+
+    /// <summary>Pas des chiffres et nombre d'intervalles entre deux, toujours sur des valeurs rondes.</summary>
+    private static (int Major, int Parts) Divisions(int scale) => scale switch
+    {
+        5 => (1, 2),
+        8 or 10 => (2, 2),
+        15 => (3, 3),
+        20 or 30 => (5, 5),
+        40 or 50 => (10, 5),
+        _ => (scale / (scale % 50 == 0 ? 5 : 4), 4),
+    };
 
     /// <summary>De l'aqua à l'orange, comme l'anneau de l'horloge.</summary>
     private static string Blend(double position)

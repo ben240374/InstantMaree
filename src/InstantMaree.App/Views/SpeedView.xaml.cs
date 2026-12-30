@@ -13,6 +13,7 @@ namespace InstantMaree.App.Views;
 public partial class SpeedView : TabView
 {
     private const double WidestMeter = 440;
+    private const string SlideName = "Slide";
 
     /// <summary>Sans position depuis ce délai, la vitesse affichée ne vaut plus rien.</summary>
     private static readonly TimeSpan SignalLost = TimeSpan.FromSeconds(10);
@@ -23,7 +24,9 @@ public partial class SpeedView : TabView
     private readonly SpeedTracker _tracker = AppSettings.ReadTracker();
     private readonly GpsReceiver _gps = new();
     private readonly IDispatcherTimer _watch;
+    private readonly SpeedDial _dial = new();
     private SpeedReading _reading;
+    private int _scale;
     private DateTimeOffset _heardAt = DateTimeOffset.MinValue;
     private DateTimeOffset _savedAt = DateTimeOffset.UtcNow;
     private bool _visible;
@@ -210,8 +213,9 @@ public partial class SpeedView : TabView
 
     private void Refresh()
     {
+        var filled = Filled(_reading);
         _reading = Read();
-        Gauge.Invalidate();
+        ShowGauge(filled);
 
         var known = _heardAt != DateTimeOffset.MinValue && _tracker.Last is not null;
         Status.Text = known && _tracker.Last!.Accuracy is { } accuracy
@@ -231,8 +235,39 @@ public partial class SpeedView : TabView
             $"TRIP {_reading.Trip}",
             $"ODO {_reading.Odometer}",
             _reading.Maximum,
+            $"0-{_reading.Scale}",
         }.Where(text => text.Length > 0)));
     }
+
+    /// <summary>Quand l'échelle change, l'arc glisse vers sa nouvelle place au lieu de sauter.</summary>
+    private void ShowGauge(double from)
+    {
+        var changed = _scale != 0 && _scale != _reading.Scale;
+        _scale = _reading.Scale;
+
+        if (changed && _visible)
+        {
+            var to = Filled(_reading);
+            this.AbortAnimation(SlideName);
+            _reading = _reading with { Fill = from };
+            new Animation(
+                fill =>
+                {
+                    _reading = _reading with { Fill = fill };
+                    Gauge.Invalidate();
+                },
+                from, to, Easing.CubicOut).Commit(this, SlideName, length: 500, finished: (_, _) =>
+                {
+                    _reading = _reading with { Fill = null };
+                    Gauge.Invalidate();
+                });
+        }
+
+        Gauge.Invalidate();
+    }
+
+    private static double Filled(SpeedReading reading) =>
+        reading.Fill ?? Math.Clamp((reading.Speed ?? 0) / reading.Scale, 0, 1);
 
     private SpeedReading Read()
     {
@@ -241,9 +276,11 @@ public partial class SpeedView : TabView
         var maximum = SpeedUnits.Speed(_tracker.Maximum, unit);
         var speed = _tracker.Speed is { } value ? SpeedUnits.Speed(value, unit) : (double?)null;
 
+        var scale = _dial.Scale(speed, unit, _settings.DialLevel);
+
         return new SpeedReading(
             speed,
-            SpeedUnits.Scale(Math.Max(maximum, speed ?? 0), unit),
+            scale,
             Localizer.Get("Speed" + unit) + " ▾",
             _tracker.Course is { } course
                 ? string.Format(culture, Localizer.Get("Heading"), Math.Round(course) % 360, Localizer.Compass(course))
@@ -251,7 +288,8 @@ public partial class SpeedView : TabView
             Length(_tracker.Trip),
             Length(_tracker.Odometer),
             string.Format(culture, Localizer.Get("Maximum"), maximum.ToString("F1", culture)),
-            culture);
+            culture,
+            _dial.IsEnlarged ? SpeedDial.PortLimit(unit) : null);
 
         string Length(double meters)
         {

@@ -30,6 +30,7 @@ public static class CalendarHtml
             td { padding: 1.2mm 1mm; border-bottom: .4pt solid #BBC6CE; white-space: nowrap; }
             tr { break-inside: avoid; } .sunday td { border-bottom: 1.2pt solid #7A8A97; }
             .high { font-weight: bold; } .detail { font-size: 8pt; font-weight: normal; color: #445; }
+            .strong { font-weight: bold; color: #8B0000; }
             .foot { margin-top: 3mm; font-size: 7.5pt; color: #445; }
             </style></head><body>
             <h1>{{E(labels.Title)}} – {{E(port.Name)}}</h1><p class="period">{{E(period)}} · ▲ {{E(labels.High)}} · ▼ {{E(labels.Low)}}</p>
@@ -58,7 +59,7 @@ public static class CalendarHtml
 
             if (coefficients)
             {
-                html.Append($"<td>{string.Join(" / ", day.Events.Where(t => t.Coefficient is not null).Select(t => t.Coefficient))}</td>");
+                html.Append($"<td>{string.Join(" / ", day.Events.Where(t => t.Coefficient is not null).Select(t => Coefficient(t.Coefficient!.Value)))}</td>");
             }
 
             html.Append($"<td>{(day.Quarter is { } quarter ? E(labels.PhaseName(quarter)) : "")}</td></tr>\n");
@@ -66,6 +67,9 @@ public static class CalendarHtml
 
         return html.Append($"</tbody></table><p class=\"foot\">{E(labels.Source)}<br>{E(labels.Disclaimer)}<br>Instant Marée · © Benoît Barbaix (BNoITDev)</p></body></html>").ToString();
     }
+
+    private static string Coefficient(int value) =>
+        value >= TideDays.StrongCoefficient ? $"<span class=\"strong\">{value}</span>" : value.ToString(CultureInfo.InvariantCulture);
 
     private static string E(string text) => WebUtility.HtmlEncode(text);
 }

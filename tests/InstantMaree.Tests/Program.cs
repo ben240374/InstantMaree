@@ -616,27 +616,58 @@ await Test("Compteur : long trajet, tracé allégé et distance intacte", () =>
     Near(70_000, tracker.Trip, 20);
 });
 
-await Test("Demi-cadran : dans la surface, échelles et graduations rondes", () =>
+await Test("Cadran : agrandi sous la vitesse choisie, sans va-et-vient", () =>
 {
-    foreach (var (unit, speed, scale) in new[]
+    var dial = new SpeedDial();
+    string Follow(SpeedUnit unit, int level, params double?[] speeds) => string.Join(' ', speeds.Select(speed => dial.Scale(speed, unit, level)));
+
+    Equal("10 10 10 80 80 80 10 10", Follow(SpeedUnit.KilometersPerHour, 1, null, 0, 9.9, 10, 9.5, 9, 8.9, 9.9));
+    True(dial.IsEnlarged);
+    Equal("80 80 80", Follow(SpeedUnit.KilometersPerHour, 0, 0, 6, 79));
+    True(!dial.IsEnlarged);
+    Equal("30 80 160 160 80 30", Follow(SpeedUnit.KilometersPerHour, 4, 20, 50, 130, 75, 60, 20));
+    Equal("5 5 40", Follow(SpeedUnit.Knots, 1, 3, 4.9, 5));
+
+    // GPS perdu : le cadran reste comme il est.
+    Equal("40 40 5 5", Follow(SpeedUnit.Knots, 1, 6, null, 2, null));
+    Equal("40", Follow(SpeedUnit.Knots, 2, 12));
+    Equal("8", Follow(SpeedUnit.Knots, 2, 4));
+    Equal("50 5", Follow(SpeedUnit.MilesPerHour, 1, 12, 3));
+});
+
+await Test("Demi-cadran : dans la surface, graduations rondes, rouge au-delà de la limite du port", () =>
+{
+    foreach (var scale in new[] { 5, 8, 10, 15, 20, 30, 40, 50, 80, 100, 160, 200, 320 })
     {
-        (SpeedUnit.Knots, 14.2, 40), (SpeedUnit.Knots, 41, 80), (SpeedUnit.KilometersPerHour, 130, 160),
-        (SpeedUnit.MilesPerHour, 12, 50), (SpeedUnit.MilesPerHour, 70, 100),
-    })
-    {
-        Equal(scale, SpeedUnits.Scale(speed, unit));
-        var reading = new SpeedReading(speed, scale, "NŒUDS", "cap 312° NO", "6,8 NM", "12 345 NM", "max 18,6", french);
+        var reading = new SpeedReading(scale * 0.7, scale, "NŒUDS", "cap 312° NO", "6,8 NM", "12 345 NM", "max 18,6", french, scale <= 30 ? scale * 0.6 : null);
 
         foreach (var (w, h) in new[] { (412.0, 412 * SpeedScene.Ratio), (440.0, 440 * SpeedScene.Ratio), (300.0, 200.0) })
         {
             var shapes = SpeedScene.Build(reading, w, h);
             True(shapes.OfType<DialLine>().All(l => Math.Min(l.X1, l.X2) >= 0 && Math.Max(l.X1, l.X2) <= w && Math.Max(l.Y1, l.Y2) <= h && Math.Min(l.Y1, l.Y2) >= 0), "trait hors surface");
             True(shapes.OfType<DialText>().All(t => t.X > 0 && t.X < w && t.Y > 0 && t.Y < h), "texte hors surface");
-            True(shapes.OfType<DialText>().Any(t => t.Value == scale.ToString(CultureInfo.InvariantCulture)));
+            var numbers = shapes.OfType<DialText>().Where(t => t.Color == "#CFE0E8").Select(t => int.TryParse(t.Value, out var n) ? n : -1).Where(n => n >= 0).ToList();
+            Equal(0, numbers[0]);
+            Equal(scale, numbers[^1]);
+            True(numbers.Zip(numbers.Skip(1)).All(pair => pair.Second - pair.First == numbers[1]), $"chiffres irréguliers : {scale}");
         }
     }
 
+    int Reds(double speed) => SpeedScene.Build(new SpeedReading(speed, 10, "KM/H", "", "", "", "", french, 6), 412, 243)
+        .OfType<DialLine>().Count(l => l.Color == "#FF5A4F");
+
+    // Le repère seul jusqu'à 6,0 affiché ; l'arc entier au-delà.
+    Equal(1, Reds(0));
+    Equal(1, Reds(6.04));
+    True(Reds(6.1) > 30);
     True(SpeedScene.Build(new SpeedReading(null, 40, "", "", "", "", "", french), 412, 243).OfType<DialText>().Any(t => t.Value == "–"));
+});
+
+await Test("Impression : coefficients de 100 et plus en rouge foncé", () =>
+{
+    TideEvent[] big = [new(Utc("2027-01-23T06:00"), 12.8, true, 100), new(Utc("2027-01-23T18:20"), 12.5, true, 99)];
+    var html = Printed(bessin, [new TideDay(new DateOnly(2027, 1, 23), big, null)]);
+    True(html.Contains("<span class=\"strong\">100</span> / 99</td>"), "coefficient non signalé");
 });
 
 Console.WriteLine(failures == 0 ? "\nTous les tests passent." : $"\n{failures} test(s) en échec.");
@@ -718,6 +749,11 @@ void RenderSamples(string folder)
     foreach (var (n, t) in new[] { ("a", "2026-12-27T08:55"), ("b", "2026-12-27T11:35"), ("c", "2026-12-27T12:10"), ("d", "2026-12-27T17:40") })
     {
         Save("fleche-" + n, DialScene.Build(TideClock.At(events, Utc(t)), 1000, 1000, bessin.TimeZone, 2, labels));
+    }
+
+    foreach (var (n, speed, scale, port) in new[] { ("port-lent", 5.2, 10, 6.0), ("port-vite", 7.4, 10, 6.0), ("port-noeuds", 2.8, 5, 3.0) })
+    {
+        Save(n, SpeedScene.Build(new SpeedReading(speed, scale, scale == 5 ? "NŒUDS ▾" : "KM/H ▾", "cap 312° NO", "1,2 km", "128 km", "max 18,6", french, port), 1000, 1000 * SpeedScene.Ratio));
     }
 
     Save("vitesse", SpeedScene.Build(new SpeedReading(14.2, 40, "NŒUDS ▾", "cap 312° NO", "6,8 NM", "128 NM", "max 18,6", french), 1000, 1000 * SpeedScene.Ratio));

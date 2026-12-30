@@ -7,6 +7,9 @@ public sealed record TideDay(DateOnly Date, IReadOnlyList<TideEvent> Events, Moo
 /// <summary>Découpe une suite de marées en journées.</summary>
 public static class TideDays
 {
+    /// <summary>Coefficient à partir duquel une grande marée est signalée.</summary>
+    public const int StrongCoefficient = 100;
+
     /// <summary>Longueur du calendrier, aujourd'hui compris.</summary>
     public const int CalendarLength = 30;
 

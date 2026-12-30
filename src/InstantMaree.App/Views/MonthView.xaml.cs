@@ -48,12 +48,7 @@ public sealed class MonthRow(TideDay day, TidePort port)
         var tide = day.Events[index];
         var detail = tide.Height.ToString("F1", Localizer.Culture) + " m";
 
-        if (tide.Coefficient is { } coefficient)
-        {
-            detail += $"\nc. {coefficient}";
-        }
-
-        return new FormattedString
+        var text = new FormattedString
         {
             Spans =
             {
@@ -67,6 +62,23 @@ public sealed class MonthRow(TideDay day, TidePort port)
                 new Span { Text = detail, FontFamily = "Medium", FontSize = 11, TextColor = Color.FromArgb("#C9DCE8") },
             },
         };
+
+        if (tide.Coefficient is { } coefficient)
+        {
+            // Du rouge foncé écrit sur une carte bleu nuit ne se lirait pas : il passe en fond, sous un texte blanc.
+            var strong = coefficient >= TideDays.StrongCoefficient;
+            text.Spans.Add(new Span { Text = "\n", FontSize = 11 });
+            text.Spans.Add(new Span
+            {
+                Text = strong ? $"\u00A0c. {coefficient}\u00A0" : $"c. {coefficient}",
+                FontFamily = strong ? "Bold" : "Medium",
+                FontSize = 11,
+                TextColor = strong ? Colors.White : Color.FromArgb("#C9DCE8"),
+                BackgroundColor = strong ? Color.FromArgb("#9B1C1C") : null,
+            });
+        }
+
+        return text;
     }
 }
 

@@ -86,6 +86,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string TrendText { get => field; private set => Set(ref field, value); } = "–";
 
+    /// <summary>« Descendante » doit tenir dans un tiers d'écran étroit.</summary>
+    public double TrendSize { get => field; private set => Set(ref field, value); } = 15;
+
     public string HeightText { get => field; private set => Set(ref field, value); } = "–";
 
     public string WindText { get => field; private set => Set(ref field, value); } = "–";
@@ -209,6 +212,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (Clock is { } clock)
         {
             TrendText = Localizer.Get(clock.IsRising ? "Rising" : "Falling");
+            TrendSize = TrendText.Length > 9 ? 13 : 15;
             HeightText = "≈ " + clock.Height.ToString("F1", Localizer.Culture) + " m";
             DialDescription =
                 $"{PortName}. {TrendText}, {HeightText}. "

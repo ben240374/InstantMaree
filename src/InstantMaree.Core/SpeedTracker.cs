@@ -248,24 +248,6 @@ public static class SpeedUnits
 
     public static double Distance(double meters, SpeedUnit unit) => meters / Length(unit);
 
-    /// <summary>Fin de l'échelle du cadran, doublée tant que la vitesse la dépasse.</summary>
-    public static int Scale(double speed, SpeedUnit unit)
-    {
-        var scale = unit switch
-        {
-            SpeedUnit.KilometersPerHour => 80,
-            SpeedUnit.MilesPerHour => 50,
-            _ => 40,
-        };
-
-        while (scale < speed && scale < 400)
-        {
-            scale *= 2;
-        }
-
-        return scale;
-    }
-
     private static double Length(SpeedUnit unit) => unit switch
     {
         SpeedUnit.KilometersPerHour => 1000,

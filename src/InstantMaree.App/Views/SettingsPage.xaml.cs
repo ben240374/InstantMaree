@@ -51,6 +51,7 @@ public partial class SettingsPage : ContentPage
         Units.SelectedIndex = (int)_settings.WindUnit;
         SpeedUnits.ItemsSource = Enum.GetValues<SpeedUnit>().Select(Localizer.UnitName).ToList();
         SpeedUnits.SelectedIndex = (int)_settings.SpeedUnit;
+        ShowDialLimits();
         SpeedMaps.ItemsSource = new List<string> { Localizer.Get("MapSea"), Localizer.Get("MapLand") };
         SpeedMaps.SelectedIndex = _settings.Seamarks ? 0 : 1;
         _fillingUnits = false;
@@ -69,6 +70,27 @@ public partial class SettingsPage : ContentPage
         if (!_fillingUnits && SpeedUnits.SelectedIndex >= 0)
         {
             _settings.SpeedUnit = (SpeedUnit)SpeedUnits.SelectedIndex;
+            _fillingUnits = true;
+            ShowDialLimits();
+            _fillingUnits = false;
+        }
+    }
+
+    /// <summary>« Jamais », puis des vitesses dans l'unité choisie.</summary>
+    private void ShowDialLimits()
+    {
+        var unit = _settings.SpeedUnit;
+        DialLimits.ItemsSource = Enumerable.Range(0, SpeedDial.Levels)
+            .Select(level => SpeedDial.Limit(unit, level) is { } limit ? $"{limit} {Localizer.UnitName(unit).ToLower(Localizer.Culture)}" : Localizer.Get("Never"))
+            .ToList();
+        DialLimits.SelectedIndex = _settings.DialLevel;
+    }
+
+    private void OnDialLimit(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && DialLimits.SelectedIndex >= 0)
+        {
+            _settings.DialLevel = DialLimits.SelectedIndex;
         }
     }
 

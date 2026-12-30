@@ -205,6 +205,7 @@ def vitesse():
     toucher(r"^Réglages$")
     toucher(r"^Unité de vitesse, Nœuds$")
     toucher(r"^km/h$")
+    trouver(r"^Cadran agrandi sous, 10 km/h$")
     toucher(r"^Carte du compteur, Marine")
     toucher(r"^Terrestre$")
     capture("39-reglages-vitesse")
@@ -214,6 +215,17 @@ def vitesse():
     trouver(r"^Unité de vitesse, KM/H$")
     time.sleep(6)
     capture("40-vitesse-terrestre")
+
+    # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
+    for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (2.8, "0-10", None)):
+        position(48.6500, -2.0500, noeuds)
+        time.sleep(5)
+        description = trouver(r"TRIP .*ODO").get("content-desc")
+        print("cadran agrandi :", description, flush=True)
+        assert description.endswith(echelle), "échelle du compteur incorrecte"
+        if nom:
+            capture(nom)
+    position(48.6500, -2.0500)
     toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)
 
@@ -236,6 +248,13 @@ def onglets():
     capture("23-impression")
     adb("shell", "input", "keyevent", "BACK")
     trouver(r"^Imprimer$", essais=15)
+    for _ in range(8):
+        if any(re.search(r"c\. 1\d\d", n.get("text") or "") for n in elements()):
+            capture("45-coefficient-100")
+            break
+        faire_defiler()
+    else:
+        print("aucun coefficient de 100 ou plus dans les 30 jours", flush=True)
     balayer()
     trouver(r"^Prévision reçue à \d\d:\d\d$", essais=20)
     trouver(r"^\d+ nd (N|NE|E|SE|S|SO|O|NO)$")
@@ -454,6 +473,28 @@ def parcours():
     toucher(r"Utah")
     time.sleep(4)
     capture("13-nom-long")
+
+    # Les deux sens de marée : l'horloge du téléphone avance de six heures, à Oostende (données embarquées).
+    toucher(r"^Sainte-Marie.*  ")
+    toucher(r"^Oostende$", defiler=True)
+    if "cannot" not in adb("root"):
+        time.sleep(5)
+        adb("wait-for-device")
+        vus = set()
+        for tour in range(3):
+            description = trouver(r"^Oostende\. ", essais=30).get("content-desc")
+            sens = re.search(r"Montante|Descendante", description)[0]
+            if sens not in vus:
+                vus.add(sens)
+                capture(f"46-{sens.lower()}")
+            if len(vus) == 2:
+                break
+            adb("shell", "am", "force-stop", PAQUET)
+            adb("shell", "settings", "put", "global", "auto_time", "0")
+            instant = int(adb("shell", "date", "+%s")) + 6 * 3600
+            adb("shell", "date", f"@{instant}")
+            lancer()
+        assert len(vus) == 2, "un seul sens de marée vu"
     assert adb("shell", "pidof", PAQUET).strip(), "l'application ne tourne plus"
 
 try:
