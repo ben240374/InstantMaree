@@ -127,9 +127,7 @@ public partial class SettingsPage : ContentPage
         {
             UpdateButton.IsEnabled = true;
 
-            // Le résultat apparaît sous le bouton, souvent plus bas que l'écran.
-            var last = DownloadButton.IsVisible ? (Element)DownloadButton : UpdateStatus;
-            Dispatcher.Dispatch(() => _ = Scroll.ScrollToAsync(last, ScrollToPosition.End, true));
+            Reveal(DownloadButton.IsVisible ? DownloadButton : UpdateStatus);
         }
     }
 
@@ -147,6 +145,10 @@ public partial class SettingsPage : ContentPage
     }
 
     /// <summary>Enregistre la clé, puis demande de vraies marées pour la vérifier.</summary>
+    /// <summary>Un résultat apparaît sous son bouton, souvent plus bas que l'écran : la page y défile.</summary>
+    private void Reveal(View result) =>
+        Dispatcher.Dispatch(() => _ = Scroll.ScrollToAsync(result, ScrollToPosition.MakeVisible, true));
+
     private async void OnSaveKey(object? sender, EventArgs e)
     {
         if (!SaveKey.IsEnabled)
@@ -187,6 +189,7 @@ public partial class SettingsPage : ContentPage
         KeyStatus.Text = Localizer.Get(key);
         KeyStatus.TextColor = Color.FromArgb(ok ? "#5FD3C8" : "#F7A824");
         KeyStatus.IsVisible = true;
+        Reveal(KeyStatus);
     }
 
     private async void OnGetKey(object? sender, EventArgs e) => await OpenAsync(KeyUrl);
