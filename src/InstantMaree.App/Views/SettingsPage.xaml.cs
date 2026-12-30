@@ -108,6 +108,7 @@ public partial class SettingsPage : ContentPage
         DownloadButton.IsVisible = false;
         UpdateStatus.IsVisible = true;
         UpdateStatus.Text = Localizer.Get("UpdateChecking");
+        Reveal(UpdateStatus);
 
         try
         {
@@ -145,9 +146,12 @@ public partial class SettingsPage : ContentPage
     }
 
     /// <summary>Enregistre la clé, puis demande de vraies marées pour la vérifier.</summary>
-    /// <summary>Un résultat apparaît sous son bouton, souvent plus bas que l'écran : la page y défile.</summary>
+    /// <summary>
+    /// Un résultat apparaît sous son bouton, souvent plus bas que l'écran : la page y défile,
+    /// après un court délai pour que sa place soit connue.
+    /// </summary>
     private void Reveal(View result) =>
-        Dispatcher.Dispatch(() => _ = Scroll.ScrollToAsync(result, ScrollToPosition.MakeVisible, true));
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () => _ = Scroll.ScrollToAsync(result, ScrollToPosition.MakeVisible, true));
 
     private async void OnSaveKey(object? sender, EventArgs e)
     {

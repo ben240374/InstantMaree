@@ -250,6 +250,8 @@ def onglets():
     trouver(r"^Imprimer$", essais=15)
     for _ in range(8):
         if any(re.search(r"c\. 1\d\d", n.get("text") or "") for n in elements()):
+            faire_defiler()
+            time.sleep(1)
             capture("45-coefficient-100")
             break
         faire_defiler()
