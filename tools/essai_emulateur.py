@@ -492,7 +492,9 @@ def parcours():
             adb("shell", "am", "force-stop", PAQUET)
             adb("shell", "settings", "put", "global", "auto_time", "0")
             instant = int(adb("shell", "date", "+%s")) + 6 * 3600
-            adb("shell", "date", f"@{instant}")
+            adb("shell", "cmd", "alarm", "set-time", str(instant * 1000))
+            adb("shell", "date", "-s", f"@{instant}")
+            print("heure du téléphone :", adb("shell", "date").strip(), flush=True)
             lancer()
         assert len(vus) == 2, "un seul sens de marée vu"
     assert adb("shell", "pidof", PAQUET).strip(), "l'application ne tourne plus"
