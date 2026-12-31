@@ -155,6 +155,19 @@ public static class Localizer
         ["UpdateFailed"] = ["Vérification impossible : GitHub ne répond pas.", "Check failed: GitHub is not responding.", "Prüfung nicht möglich: GitHub antwortet nicht.", "Controle mislukt: GitHub antwoordt niet.", "No se pudo comprobar: GitHub no responde.", "Controllo non riuscito: GitHub non risponde."],
 
         ["DialLimit"] = ["Cadran agrandi sous", "Enlarged dial below", "Vergrößerte Anzeige unter", "Vergrote meter onder", "Velocímetro ampliado por debajo de", "Tachimetro ingrandito sotto"],
+        ["SpeedLimit"] = ["Vitesse limite", "Speed limit", "Tempolimit", "Snelheidslimiet", "Límite de velocidad", "Limite di velocità"],
+        ["SpeedLimitNone"] = ["aucune", "none", "keines", "geen", "ninguno", "nessuno"],
+        ["SpeedLimitHelp"] =
+        [
+            "Repère rouge sur le cadran agrandi. À 0, pas de limite.",
+            "Red mark on the enlarged dial. At 0, no limit.",
+            "Rote Marke auf der vergrößerten Anzeige. Bei 0 kein Limit.",
+            "Rode streep op de vergrote meter. Bij 0 geen limiet.",
+            "Marca roja en el velocímetro ampliado. En 0, sin límite.",
+            "Tacca rossa sul tachimetro ingrandito. A 0, nessun limite.",
+        ],
+        ["Less"] = ["Moins", "Less", "Weniger", "Minder", "Menos", "Meno"],
+        ["More"] = ["Plus", "More", "Mehr", "Meer", "Más", "Più"],
         ["Never"] = ["Jamais", "Never", "Nie", "Nooit", "Nunca", "Mai"],
 
         ["MapTop"] = ["En haut de la carte", "Top of the map", "Oben auf der Karte", "Bovenaan de kaart", "Arriba en el mapa", "In alto sulla mappa"],

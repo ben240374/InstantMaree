@@ -156,6 +156,28 @@ def direction_lue(attendu, tolerance=12):
     print(f"boussole vers {attendu}° :", description, flush=True)
     assert ecart <= tolerance, "la direction ne suit pas la boussole à l'arrêt"
 
+def limite(attendue):
+    """Vérifie la vitesse limite affichée sous les réglages du compteur."""
+    trouver(rf"^Vitesse limite, {attendue}$")
+    trouver(rf"^{attendue}$")
+    print("vitesse limite :", attendue, flush=True)
+
+def choisir_cadran(avant, apres):
+    toucher(rf"^Cadran agrandi sous, {avant}$")
+    toucher(rf"^{apres}$")
+    trouver(rf"^Cadran agrandi sous, {apres}$")
+
+def glisser_limite(de, vers):
+    """Fait glisser le curseur, d'une part à l'autre de sa course (de 0 à 1)."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", trouver(r"^Vitesse limite, ", classe="SeekBar").get("bounds")))
+    marge = (x2 - x1) * .05
+    place = lambda part: str(int(x1 + marge + part * (x2 - x1 - 2 * marge)))
+    adb("shell", "input", "swipe", place(de), str((y1 + y2) // 2), place(vers), str((y1 + y2) // 2), "600")
+    time.sleep(1.5)
+
+def limite_lue():
+    return int(re.search(r"(\d+)", trouver(r"^Vitesse limite, ", classe="SeekBar").get("content-desc"))[1])
+
 def vitesse():
     """Une sortie en mer simulée : 14,2 nœuds au départ de Saint-Malo, cap au nord-ouest."""
     latitude, longitude = 48.6480, -2.0400
@@ -242,6 +264,32 @@ def vitesse():
     toucher(r"^Unité de vitesse, Nœuds$")
     toucher(r"^km/h$")
     trouver(r"^Cadran agrandi sous, 10 km/h$")
+
+    # Vitesse limite : l'ascenseur s'arrête à la fin du cadran agrandi, qui la ramène avec lui.
+    limite("6 km/h")
+    choisir_cadran("10 km/h", "40 km/h")
+    limite("6 km/h")
+    glisser_limite(6 / 40, .6)
+    lue = limite_lue()
+    assert 20 <= lue <= 28, f"ascenseur : {lue}"
+    glisser_limite(lue / 40, 1.1)
+    limite("40 km/h")
+    toucher(r"^Plus$")
+    limite("40 km/h")
+    toucher(r"^Moins$")
+    limite("39 km/h")
+    capture("50-limite-39")
+    choisir_cadran("40 km/h", "20 km/h")
+    limite("20 km/h")
+    choisir_cadran("20 km/h", "Jamais")
+    capture("51-limite-grisee")
+    choisir_cadran("Jamais", "10 km/h")
+    limite("10 km/h")
+    glisser_limite(1, -.1)
+    limite("aucune")
+    for _ in range(6):
+        toucher(r"^Plus$")
+    limite("6 km/h")
     toucher(r"^Carte du compteur, Marine")
     toucher(r"^Terrestre$")
     toucher(r"^En haut de la carte, La direction suivie$")
@@ -266,7 +314,7 @@ def vitesse():
     assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
-    for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (2.8, "0-10", None)):
+    for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (48.6, "0-120", "52-route-90"), (70.2, "0-160", "53-route-130"), (54, "0-120", None), (32.4, "0-80", None), (2.8, "0-10", None)):
         position(48.6500, -2.0500, noeuds)
         time.sleep(5)
         description = trouver(r"TRIP .*ODO").get("content-desc")
@@ -283,6 +331,9 @@ def vitesse():
     toucher(r"^Marine")
     toucher(r"^En haut de la carte, Toujours le nord$")
     toucher(r"^La direction suivie$")
+    choisir_cadran("10 km/h", "40 km/h")
+    glisser_limite(6 / 40, .6)
+    lue = limite_lue()
     adb("shell", "input", "keyevent", "BACK")
     toucher(r"^Vitesse$")
     latitude, longitude = 48.6500, -2.0500
@@ -293,6 +344,9 @@ def vitesse():
         time.sleep(.9)
     capture("48-marine-direction-en-haut")
     carte_remplie("48-marine-direction-en-haut")
+    description = trouver(r"TRIP .*ODO").get("content-desc")
+    print(f"limite {lue} km/h :", description, flush=True)
+    assert description.endswith("0-40"), "le cadran agrandi jusqu'à 40 km/h ne s'affiche pas"
     position(48.6500, -2.0500)
     toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)

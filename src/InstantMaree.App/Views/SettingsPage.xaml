@@ -20,6 +20,21 @@
                     <Label Text="{DynamicResource L_DialLimit}" Style="{StaticResource Heading}" />
                     <Picker x:Name="DialLimits" SelectedIndexChanged="OnDialLimit" TextColor="White" FontFamily="SemiBold"
                             SemanticProperties.Description="{DynamicResource L_DialLimit}" />
+                    <VerticalStackLayout x:Name="LimitPanel" Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Text="{DynamicResource L_SpeedLimit}" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                            <Label x:Name="LimitValue" Grid.Column="1" FontFamily="Bold" FontSize="21" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                            <Button Text="−" Clicked="OnLimitLess" Style="{StaticResource SecondaryButton}" WidthRequest="48" HeightRequest="48"
+                                    Padding="0" FontSize="22" SemanticProperties.Description="{DynamicResource L_Less}" />
+                            <Slider x:Name="LimitSlider" Grid.Column="1" ValueChanged="OnLimit" DragCompleted="OnLimitDragged" VerticalOptions="Center" HeightRequest="48"
+                                    MinimumTrackColor="{StaticResource Accent}" MaximumTrackColor="{StaticResource Muted}" ThumbColor="{StaticResource Accent}" />
+                            <Button Grid.Column="2" Text="+" Clicked="OnLimitMore" Style="{StaticResource SecondaryButton}" WidthRequest="48" HeightRequest="48"
+                                    Padding="0" FontSize="22" SemanticProperties.Description="{DynamicResource L_More}" />
+                        </Grid>
+                        <Label Text="{DynamicResource L_SpeedLimitHelp}" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
                     <Label Text="{DynamicResource L_SpeedMap}" Style="{StaticResource Heading}" />
                     <Picker x:Name="SpeedMaps" SelectedIndexChanged="OnSpeedMap" TextColor="White" FontFamily="SemiBold"
                             SemanticProperties.Description="{DynamicResource L_SpeedMap}" />

@@ -5,10 +5,10 @@ namespace InstantMaree.Core;
 /// <summary>Ce que montre le demi-cadran, textes déjà traduits.</summary>
 /// <param name="Speed">Vitesse dans l'unité choisie ; null tant que le GPS ne la donne pas.</param>
 /// <param name="Scale">Fin de l'échelle.</param>
-/// <param name="PortLimit">Limite du port à marquer, sur le cadran agrandi ; au-delà, l'arc devient rouge.</param>
+/// <param name="Limit">Vitesse limite à marquer, sur le cadran agrandi ; au-delà, l'arc devient rouge.</param>
 /// <param name="Fill">Part du cadran remplie, pendant que l'arc glisse vers une nouvelle échelle ; sinon déduite de la vitesse.</param>
 public sealed record SpeedReading(double? Speed, int Scale, string Unit, string Course, string Trip, string Odometer, string Maximum, CultureInfo Culture,
-    double? PortLimit = null, double? Fill = null);
+    double? Limit = null, double? Fill = null);
 
 /// <summary>Demi-cadran de vitesse, posé au bas de l'écran. Cotes pour une largeur de 412, mises à l'échelle.</summary>
 public static class SpeedScene
@@ -73,7 +73,7 @@ public static class SpeedScene
             var end = Angle(fill * reading.Scale);
 
             // La comparaison porte sur la valeur affichée : 6,04 se lit 6,0 et ne dépasse pas.
-            var tooFast = reading.PortLimit is { } allowed && Math.Round(reading.Speed ?? 0, 1) > Math.Round(allowed, 1);
+            var tooFast = reading.Limit is { } allowed && Math.Round(reading.Speed ?? 0, 1) > Math.Round(allowed, 1);
 
             for (var angle = -HalfSweep; angle < end; angle += 2)
             {
@@ -81,9 +81,9 @@ public static class SpeedScene
             }
         }
 
-        if (reading.PortLimit is { } port && port < reading.Scale)
+        if (reading.Limit is { } limit && limit <= reading.Scale)
         {
-            Line(Angle(port), 169, Angle(port), 198, 4, Red);
+            Line(Angle(limit), 169, Angle(limit), 198, 4, Red);
         }
 
         var digits = reading.Speed is { } shown
@@ -137,8 +137,15 @@ public static class SpeedScene
         5 => (1, 2),
         8 or 10 => (2, 2),
         15 => (3, 3),
-        20 or 30 => (5, 5),
+        20 or 25 or 30 => (5, 5),
         40 or 50 => (10, 5),
+        60 => (10, 2),
+        75 => (15, 3),
+        120 => (20, 4),
+        150 => (30, 3),
+        240 => (40, 4),
+        300 => (50, 5),
+        480 => (80, 4),
         _ => (scale / (scale % 50 == 0 ? 5 : 4), 4),
     };
 

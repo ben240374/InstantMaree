@@ -329,6 +329,7 @@ public partial class SpeedView : TabView
         var speed = _tracker.Speed is { } value ? SpeedUnits.Speed(value, unit) : (double?)null;
 
         var scale = _dial.Scale(speed, unit, _settings.DialLevel);
+        var limit = SpeedDial.SpeedLimit(_settings.SpeedLimit, unit, _settings.DialLevel);
 
         return new SpeedReading(
             speed,
@@ -341,7 +342,7 @@ public partial class SpeedView : TabView
             Length(_tracker.Odometer),
             string.Format(culture, Localizer.Get("Maximum"), maximum.ToString("F1", culture)),
             culture,
-            _dial.IsEnlarged ? SpeedDial.PortLimit(unit) : null);
+            _dial.IsEnlarged && limit > 0 ? limit : null);
 
         string Length(double meters)
         {

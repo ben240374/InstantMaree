@@ -10,6 +10,7 @@ public sealed class AppSettings
     private const string WindUnitKey = "wind_unit";
     private const string SpeedUnitKey = "speed_unit";
     private const string DialLevelKey = "speed_dial_level";
+    private const string SpeedLimitKey = "speed_limit";
     private const string HeadingUpKey = "speed_heading_up";
     private const string SeamarksKey = "speed_seamarks";
     private const string TripKey = "speed_trip";
@@ -40,6 +41,13 @@ public sealed class AppSettings
     {
         get => Math.Clamp(Preferences.Default.Get(DialLevelKey, 1), 0, SpeedDial.Levels - 1);
         set => Preferences.Default.Set(DialLevelKey, value);
+    }
+
+    /// <summary>Vitesse limite marquée sur le cadran agrandi, en km/h quelle que soit l'unité affichée ; zéro pour aucune.</summary>
+    public double SpeedLimit
+    {
+        get => Math.Max(0, Preferences.Default.Get(SpeedLimitKey, SpeedDial.UsualLimit));
+        set => Preferences.Default.Set(SpeedLimitKey, value);
     }
 
     /// <summary>Carte du compteur : marine, avec balises et bouées, ou terrestre.</summary>

@@ -711,7 +711,13 @@ await Test("Cadran : agrandi sous la vitesse choisie, sans va-et-vient", () =>
     True(dial.IsEnlarged);
     Equal("80 80 80", Follow(SpeedUnit.KilometersPerHour, 0, 0, 6, 79));
     True(!dial.IsEnlarged);
-    Equal("30 80 160 160 80 30", Follow(SpeedUnit.KilometersPerHour, 4, 20, 50, 130, 75, 60, 20));
+    Equal("30 80 160 120 80 30", Follow(SpeedUnit.KilometersPerHour, 4, 20, 50, 130, 75, 60, 20));
+
+    // En voiture : l'échelle monte puis redescend, avec une marge avant de revenir.
+    Equal("40 40 80 80 120 120 160 160 160 120 120 80 80 40", Follow(SpeedUnit.KilometersPerHour, 5, 0, 39, 50, 80, 81, 120, 121, 130, 110, 107, 73, 71, 37, 35));
+    Equal("480", Follow(SpeedUnit.KilometersPerHour, 5, 900));
+    Equal("20 40 60 80", Follow(SpeedUnit.Knots, 5, 19, 21, 50, 70));
+    Equal("25 50 75 100", Follow(SpeedUnit.MilesPerHour, 5, 24, 30, 60, 81));
     Equal("5 5 40", Follow(SpeedUnit.Knots, 1, 3, 4.9, 5));
 
     // GPS perdu : le cadran reste comme il est.
@@ -721,11 +727,36 @@ await Test("Cadran : agrandi sous la vitesse choisie, sans va-et-vient", () =>
     Equal("50 5", Follow(SpeedUnit.MilesPerHour, 1, 12, 3));
 });
 
-await Test("Demi-cadran : dans la surface, graduations rondes, rouge au-delà de la limite du port", () =>
+await Test("Vitesse limite : bornée par le cadran agrandi, sans dérive d'une unité à l'autre", () =>
 {
-    foreach (var scale in new[] { 5, 8, 10, 15, 20, 30, 40, 50, 80, 100, 160, 200, 320 })
+    var (kmh, knots, mph) = (SpeedUnit.KilometersPerHour, SpeedUnit.Knots, SpeedUnit.MilesPerHour);
+    Equal(6, SpeedDial.SpeedLimit(SpeedDial.UsualLimit, kmh, 1));
+    Equal(3, SpeedDial.SpeedLimit(SpeedDial.UsualLimit, knots, 1));
+    Equal(4, SpeedDial.SpeedLimit(SpeedDial.UsualLimit, mph, 1));
+
+    Equal(20, SpeedDial.SpeedLimit(25, kmh, 3));
+    Equal(25, SpeedDial.SpeedLimit(25, kmh, 5));
+    Equal(40, SpeedDial.SpeedLimit(90, kmh, 5));
+    Equal(0, SpeedDial.SpeedLimit(0, kmh, 5));
+    Equal(25, SpeedDial.SpeedLimit(25, kmh, 0));
+
+    foreach (var unit in new[] { kmh, knots, mph })
     {
-        var reading = new SpeedReading(scale * 0.7, scale, "NŒUDS", "cap 312° NO", "6,8 NM", "12 345 NM", "max 18,6", french, scale <= 30 ? scale * 0.6 : null);
+        for (var level = 1; level < SpeedDial.Levels; level++)
+        {
+            for (var limit = 0; limit <= SpeedDial.Limit(unit, level); limit++)
+            {
+                Equal(limit, SpeedDial.SpeedLimit(SpeedDial.ToKilometersPerHour(limit, unit), unit, level));
+            }
+        }
+    }
+});
+
+await Test("Demi-cadran : dans la surface, graduations rondes, rouge au-delà de la vitesse limite", () =>
+{
+    foreach (var scale in new[] { 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150, 160, 200, 240, 300, 320, 480 })
+    {
+        var reading = new SpeedReading(scale * 0.7, scale, "NŒUDS", "cap 312° NO", "6,8 NM", "12 345 NM", "max 18,6", french, scale <= 30 ? scale * 0.6 : scale == 40 ? 40 : null);
 
         foreach (var (w, h) in new[] { (412.0, 412 * SpeedScene.Ratio), (440.0, 440 * SpeedScene.Ratio), (300.0, 200.0) })
         {
@@ -837,9 +868,9 @@ void RenderSamples(string folder)
         Save("fleche-" + n, DialScene.Build(TideClock.At(events, Utc(t)), 1000, 1000, bessin.TimeZone, 2, labels));
     }
 
-    foreach (var (n, speed, scale, port) in new[] { ("port-lent", 5.2, 10, 6.0), ("port-vite", 7.4, 10, 6.0), ("port-noeuds", 2.8, 5, 3.0) })
+    foreach (var (n, speed, scale, port) in new[] { ("port-lent", 5.2, 10, 6.0), ("port-vite", 7.4, 10, 6.0), ("port-noeuds", 2.8, 5, 3.0), ("limite-25", 26.3, 40, 25), ("limite-40", 32, 40, 40), ("route-90", 90, 120, 0), ("route-130", 130, 160, 0), ("tres-vite", 210, 240, 0) })
     {
-        Save(n, SpeedScene.Build(new SpeedReading(speed, scale, scale == 5 ? "NŒUDS ▾" : "KM/H ▾", "cap 312° NO", "1,2 km", "128 km", "max 18,6", french, port), 1000, 1000 * SpeedScene.Ratio));
+        Save(n, SpeedScene.Build(new SpeedReading(speed, scale, scale == 5 ? "NŒUDS ▾" : "KM/H ▾", "cap 312° NO", "1,2 km", "128 km", "max 18,6", french, port > 0 ? port : null), 1000, 1000 * SpeedScene.Ratio));
     }
 
     Save("vitesse", SpeedScene.Build(new SpeedReading(14.2, 40, "NŒUDS ▾", "cap 312° NO", "6,8 NM", "128 NM", "max 18,6", french), 1000, 1000 * SpeedScene.Ratio));

@@ -7,15 +7,16 @@ namespace InstantMaree.Core;
 public sealed class SpeedDial
 {
     /// <summary>Le réglage est un cran, commun aux unités : 0 pour « jamais », puis ces vitesses.</summary>
-    public const int Levels = 5;
+    public const int Levels = 6;
+
+    /// <summary>Limite de départ, en km/h : celle de beaucoup de ports, aussi écrite 3 nœuds.</summary>
+    public const double UsualLimit = 6;
 
     /// <summary>Marge avant de revenir en arrière, pour que le cadran ne change pas sans arrêt autour d'un seuil.</summary>
     private const double Back = 0.9;
 
-    private const int Largest = 400;
-
     private (SpeedUnit Unit, int Level)? _choice;
-    private int _wide;
+    private int _step;
 
     /// <summary>Le cadran agrandi est affiché.</summary>
     public bool IsEnlarged { get; private set; }
@@ -25,37 +26,45 @@ public sealed class SpeedDial
     {
         int[] limits = unit switch
         {
-            SpeedUnit.KilometersPerHour => [10, 15, 20, 30],
-            SpeedUnit.MilesPerHour => [5, 10, 15, 20],
-            _ => [5, 8, 10, 15],
+            SpeedUnit.KilometersPerHour => [10, 15, 20, 30, 40],
+            SpeedUnit.MilesPerHour => [5, 10, 15, 20, 25],
+            _ => [5, 8, 10, 15, 20],
         };
 
         return level >= 1 && level <= limits.Length ? limits[level - 1] : null;
     }
 
-    /// <summary>Limite courante dans les ports : 3 nœuds, ou 6 km/h.</summary>
-    public static double PortLimit(SpeedUnit unit) => unit switch
+    /// <summary>
+    /// Vitesse limite, gardée en km/h, ramenée à un nombre entier de l'unité choisie. Elle ne dépasse
+    /// jamais la fin du cadran agrandi, seul à la montrer. Zéro : pas de limite.
+    /// </summary>
+    public static int SpeedLimit(double kilometersPerHour, SpeedUnit unit, int level)
     {
-        SpeedUnit.KilometersPerHour => 6,
-        SpeedUnit.MilesPerHour => 6 / 1.609344,
-        _ => 3,
+        var value = (int)Math.Round(SpeedUnits.Speed(kilometersPerHour / 3.6, unit), MidpointRounding.AwayFromZero);
+        return Math.Clamp(value, 0, Limit(unit, level) ?? int.MaxValue);
+    }
+
+    /// <summary>L'inverse : une vitesse de l'unité choisie, en km/h.</summary>
+    public static double ToKilometersPerHour(double speed, SpeedUnit unit) => speed / SpeedUnits.Speed(1 / 3.6, unit);
+
+    /// <summary>Échelles du cadran normal, de la plus courante à la plus grande.</summary>
+    private static int[] Scales(SpeedUnit unit) => unit switch
+    {
+        SpeedUnit.KilometersPerHour => [80, 120, 160, 240, 320, 480],
+        SpeedUnit.MilesPerHour => [50, 75, 100, 150, 200, 300],
+        _ => [40, 60, 80, 120, 160, 240],
     };
 
     /// <summary>Fin de l'échelle pour cette vitesse ; sans vitesse connue, le cadran ne bouge pas.</summary>
     public int Scale(double? speed, SpeedUnit unit, int level)
     {
         var limit = Limit(unit, level);
-        var usual = unit switch
-        {
-            SpeedUnit.KilometersPerHour => 80,
-            SpeedUnit.MilesPerHour => 50,
-            _ => 40,
-        };
+        var scales = Scales(unit);
 
         if (_choice != (unit, level))
         {
             _choice = (unit, level);
-            _wide = usual;
+            _step = 0;
             IsEnlarged = limit is not null && !(speed >= limit);
         }
         else if (limit is not null && speed is not null)
@@ -63,16 +72,16 @@ public sealed class SpeedDial
             IsEnlarged = speed < (IsEnlarged ? limit : limit * Back);
         }
 
-        while (_wide < speed && _wide < Largest)
+        while (_step < scales.Length - 1 && speed > scales[_step])
         {
-            _wide *= 2;
+            _step++;
         }
 
-        while (_wide > usual && speed < _wide / 2 * Back)
+        while (_step > 0 && speed < scales[_step - 1] * Back)
         {
-            _wide /= 2;
+            _step--;
         }
 
-        return IsEnlarged ? limit!.Value : _wide;
+        return IsEnlarged ? limit!.Value : scales[_step];
     }
 }

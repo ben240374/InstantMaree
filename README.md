@@ -10,7 +10,7 @@ La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 - **Calendrier à 30 jours**, imprimable sur une page A4 (ou en PDF).
 - **Météo** : temps, température, vent, rafales, vagues et houle, heure par heure sur trois jours. Vent en nœuds, km/h ou Beaufort.
 - **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases, durée du jour et écart avec la veille, saint du jour (en français).
-- **Vitesse** : compteur GPS (nœuds, km/h ou mph), cap, trajet, distance totale et coordonnées, sur une carte marine (balises et bouées) ou terrestre, avec rose des vents, direction ou nord en haut (cap du GPS en marche, boussole du téléphone à l'arrêt), claire le jour et sombre la nuit. Le GPS ne fonctionne que sur cet écran, téléphone allumé.
+- **Vitesse** : compteur GPS (nœuds, km/h ou mph) qui s'agrandit à basse vitesse, vitesse limite réglable, cap, trajet, distance totale et coordonnées, sur une carte marine (balises et bouées) ou terrestre, avec rose des vents, direction ou nord en haut (cap du GPS en marche, boussole du téléphone à l'arrêt), claire le jour et sombre la nuit. Le GPS ne fonctionne que sur cet écran, téléphone allumé.
 - Annonce des **nouvelles versions** publiées ici.
 - **Zoom** du cadran en double touche.
 - **Carte** du port, avec ouverture dans Google Maps et itinéraire.

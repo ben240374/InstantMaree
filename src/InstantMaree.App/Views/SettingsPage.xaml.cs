@@ -16,6 +16,7 @@ public partial class SettingsPage : ContentPage
     private readonly AppSettings _settings;
     private readonly UpdateChecker _updates;
     private bool _fillingUnits;
+    private bool _fillingLimit;
 
     public SettingsPage(TideRepository tides, MainViewModel main, AppSettings settings, UpdateChecker updates)
     {
@@ -86,6 +87,71 @@ public partial class SettingsPage : ContentPage
             .Select(level => SpeedDial.Limit(unit, level) is { } limit ? $"{limit} {Localizer.UnitName(unit).ToLower(Localizer.Culture)}" : Localizer.Get("Never"))
             .ToList();
         DialLimits.SelectedIndex = _settings.DialLevel;
+        ShowLimit();
+    }
+
+    /// <summary>L'ascenseur s'arrête à la fin du cadran agrandi, seul à montrer la limite ; sans lui, il est grisé.</summary>
+    private void ShowLimit()
+    {
+        var (unit, level) = (_settings.SpeedUnit, _settings.DialLevel);
+        var highest = SpeedDial.Limit(unit, level);
+        var limit = SpeedDial.SpeedLimit(_settings.SpeedLimit, unit, level);
+
+        _fillingLimit = true;
+        LimitSlider.Maximum = highest ?? Math.Max(limit, 1);
+        LimitSlider.Value = limit;
+        _fillingLimit = false;
+
+        LimitPanel.IsEnabled = highest is not null;
+        LimitPanel.Opacity = highest is not null ? 1 : 0.4;
+        WriteLimit(limit);
+    }
+
+    private void WriteLimit(int limit)
+    {
+        LimitValue.Text = limit == 0
+            ? Localizer.Get("SpeedLimitNone")
+            : $"{limit} {Localizer.UnitName(_settings.SpeedUnit).ToLower(Localizer.Culture)}";
+        SemanticProperties.SetDescription(LimitSlider, $"{Localizer.Get("SpeedLimit")}, {LimitValue.Text}");
+    }
+
+    private void SaveLimit(int limit)
+    {
+        var (unit, level) = (_settings.SpeedUnit, _settings.DialLevel);
+
+        // Une valeur inchangée garde sa précision : 6 km/h, lus 3 nœuds, restent 6 km/h.
+        if (limit != SpeedDial.SpeedLimit(_settings.SpeedLimit, unit, level))
+        {
+            _settings.SpeedLimit = SpeedDial.ToKilometersPerHour(limit, unit);
+        }
+    }
+
+    private void OnLimit(object? sender, ValueChangedEventArgs e)
+    {
+        if (!_fillingLimit)
+        {
+            var limit = (int)Math.Round(e.NewValue);
+            SaveLimit(limit);
+            WriteLimit(limit);
+        }
+    }
+
+    /// <summary>Le curseur lâché se pose sur la valeur entière affichée.</summary>
+    private void OnLimitDragged(object? sender, EventArgs e) => ShowLimit();
+
+    private void OnLimitLess(object? sender, EventArgs e) => StepLimit(-1);
+
+    private void OnLimitMore(object? sender, EventArgs e) => StepLimit(1);
+
+    private void StepLimit(int step)
+    {
+        var (unit, level) = (_settings.SpeedUnit, _settings.DialLevel);
+
+        if (SpeedDial.Limit(unit, level) is { } highest)
+        {
+            SaveLimit(Math.Clamp(SpeedDial.SpeedLimit(_settings.SpeedLimit, unit, level) + step, 0, highest));
+            ShowLimit();
+        }
     }
 
     private void OnDialLimit(object? sender, EventArgs e)
@@ -93,6 +159,15 @@ public partial class SettingsPage : ContentPage
         if (!_fillingUnits && DialLimits.SelectedIndex >= 0)
         {
             _settings.DialLevel = DialLimits.SelectedIndex;
+
+            // Un cadran plus petit ramène la limite à sa fin, pour de bon.
+            if (SpeedDial.Limit(_settings.SpeedUnit, _settings.DialLevel) is { } highest
+                && SpeedDial.SpeedLimit(_settings.SpeedLimit, _settings.SpeedUnit, 0) > highest)
+            {
+                _settings.SpeedLimit = SpeedDial.ToKilometersPerHour(highest, _settings.SpeedUnit);
+            }
+
+            ShowLimit();
         }
     }
 
@@ -155,7 +230,6 @@ public partial class SettingsPage : ContentPage
         }
     }
 
-    /// <summary>Enregistre la clé, puis demande de vraies marées pour la vérifier.</summary>
     /// <summary>
     /// Un résultat apparaît sous son bouton, souvent plus bas que l'écran : la page y défile,
     /// après un court délai pour que sa place soit connue.
@@ -163,6 +237,7 @@ public partial class SettingsPage : ContentPage
     private void Reveal(View result) =>
         Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () => _ = Scroll.ScrollToAsync(result, ScrollToPosition.MakeVisible, true));
 
+    /// <summary>Enregistre la clé, puis demande de vraies marées pour la vérifier.</summary>
     private async void OnSaveKey(object? sender, EventArgs e)
     {
         if (!SaveKey.IsEnabled)
