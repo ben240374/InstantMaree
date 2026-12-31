@@ -21,6 +21,15 @@ def capture(nom):
     (SORTIE / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p", binaire=True))
     print("capture", nom, flush=True)
 
+def carte_remplie(nom):
+    """Le fond uni de l'écran ne doit pas apparaître à travers la carte."""
+    from PIL import Image
+    image = Image.open(SORTIE / f"{nom}.png").convert("RGB")
+    zone = image.crop((0, int(image.height * .18), int(image.width * .8), int(image.height * .62)))
+    vide = sum(n for n, c in zone.getcolors(zone.width * zone.height) if c == (26, 46, 74)) / (zone.width * zone.height)
+    print(f"carte {nom} : {vide:.1%} de vide", flush=True)
+    assert vide < .02, "la carte laisse des vides"
+
 def elements():
     for _ in range(6):
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", controle=False)
@@ -226,6 +235,7 @@ def vitesse():
         position(latitude, longitude, 14.2)
         time.sleep(.9)
     capture("47-direction-en-haut")
+    carte_remplie("47-direction-en-haut")
     assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
@@ -237,6 +247,23 @@ def vitesse():
         assert description.endswith(echelle), "échelle du compteur incorrecte"
         if nom:
             capture(nom)
+    position(48.6500, -2.0500)
+    toucher(r"^Horloge$")
+
+    # Balises marines sur la carte tournée.
+    toucher(r"^Réglages$")
+    toucher(r"^Carte du compteur, Terrestre$")
+    toucher(r"^Marine")
+    adb("shell", "input", "keyevent", "BACK")
+    toucher(r"^Vitesse$")
+    latitude, longitude = 48.6500, -2.0500
+    for _ in range(20):
+        latitude += 7.305 * .7071 / 111195
+        longitude += 7.305 * .7071 / (111195 * .6607)
+        position(latitude, longitude, 14.2)
+        time.sleep(.9)
+    capture("48-marine-direction-en-haut")
+    carte_remplie("48-marine-direction-en-haut")
     position(48.6500, -2.0500)
     toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)
