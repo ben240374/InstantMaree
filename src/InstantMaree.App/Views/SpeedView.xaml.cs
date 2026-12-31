@@ -23,11 +23,15 @@ public partial class SpeedView : TabView
     /// <summary>Sans position depuis ce délai, la vitesse affichée ne vaut plus rien.</summary>
     private static readonly TimeSpan SignalLost = TimeSpan.FromSeconds(10);
 
+    /// <summary>Le cap écrit sur le compteur ne change pas à chaque mesure de la boussole.</summary>
+    private static readonly TimeSpan WriteEvery = TimeSpan.FromSeconds(0.5);
+
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(30);
 
     private readonly AppSettings _settings;
     private readonly SpeedTracker _tracker = AppSettings.ReadTracker();
     private readonly GpsReceiver _gps = new();
+    private readonly CompassReceiver _compass = new();
     private readonly IDispatcherTimer _watch;
     private readonly SpeedDial _dial = new();
     private readonly HeadingFilter _heading = new();
@@ -35,6 +39,8 @@ public partial class SpeedView : TabView
     private int _scale;
     private DateTimeOffset _heardAt = DateTimeOffset.MinValue;
     private DateTimeOffset _savedAt = DateTimeOffset.UtcNow;
+    private DateTimeOffset _writtenAt = DateTimeOffset.MinValue;
+    private bool _turning;
     private bool _visible;
     private bool _listening;
     private bool _starting;
@@ -53,6 +59,7 @@ public partial class SpeedView : TabView
         Gauge.Drawable = new SceneDrawable((width, height) => SpeedScene.Build(_reading, width, height));
         _gps.Received += OnFix;
         _gps.Lost += OnGpsLost;
+        _compass.Turned += OnCompass;
 
         _watch = Dispatcher.CreateTimer();
         _watch.Interval = TimeSpan.FromSeconds(2);
@@ -82,6 +89,9 @@ public partial class SpeedView : TabView
         _visible = true;
         DeviceDisplay.Current.KeepScreenOn = true;
         _watch.Start();
+        _compass.Locate(_tracker.Last?.Latitude ?? Main.Port.Latitude, _tracker.Last?.Longitude ?? Main.Port.Longitude);
+        _turning = false;
+        _compass.Start();
         _ = StartAsync(ask: !_asked);
     }
 
@@ -95,6 +105,7 @@ public partial class SpeedView : TabView
         _visible = false;
         DeviceDisplay.Current.KeepScreenOn = false;
         _watch.Stop();
+        _compass.Stop();
         Stop();
         AppSettings.SaveTracker(_tracker);
     }
@@ -161,9 +172,35 @@ public partial class SpeedView : TabView
             _gps.Stop();
         }
 
+        Interrupt();
+    }
+
+    private void Interrupt()
+    {
         _tracker.Interrupt();
+        _heading.Rest();
         _heardAt = DateTimeOffset.MinValue;
         Refresh();
+    }
+
+    /// <summary>À l'arrêt, la carte et la rose suivent la boussole de l'appareil.</summary>
+    private async void OnCompass(double degrees)
+    {
+        // Tant que la page n'a pas fini de tourner, la mesure suivante attend.
+        if (!_visible || _turning || !_heading.AddCompass(degrees))
+        {
+            return;
+        }
+
+        _turning = true;
+        await ShowHeadingAsync(quick: true);
+        _turning = false;
+
+        if (DateTimeOffset.UtcNow - _writtenAt > WriteEvery)
+        {
+            _writtenAt = DateTimeOffset.UtcNow;
+            Refresh();
+        }
     }
 
     private void OnGpsLost()
@@ -185,12 +222,13 @@ public partial class SpeedView : TabView
 
         var change = _tracker.Add(fix);
         _heardAt = DateTimeOffset.UtcNow;
+        var turned = _heading.Add(_tracker.Course, _tracker.Speed);
         Refresh();
         UpdateNight();
 
-        if (_heading.Add(_tracker.Course, _tracker.Speed))
+        if (turned)
         {
-            ShowHeading();
+            _ = ShowHeadingAsync(quick: false);
         }
 
         ShowPosition();
@@ -218,9 +256,7 @@ public partial class SpeedView : TabView
     {
         if (_heardAt != DateTimeOffset.MinValue && DateTimeOffset.UtcNow - _heardAt > SignalLost)
         {
-            _tracker.Interrupt();
-            _heardAt = DateTimeOffset.MinValue;
-            Refresh();
+            Interrupt();
         }
     }
 
@@ -282,6 +318,9 @@ public partial class SpeedView : TabView
     private static double Filled(SpeedReading reading) =>
         reading.Fill ?? Math.Clamp((reading.Speed ?? 0) / reading.Scale, 0, 1);
 
+    /// <summary>En marche, le cap du GPS ; à l'arrêt, la direction de la boussole.</summary>
+    private double? Direction => _heading.IsMoving ? _tracker.Course : _heading.Heading;
+
     private SpeedReading Read()
     {
         var unit = _settings.SpeedUnit;
@@ -295,7 +334,7 @@ public partial class SpeedView : TabView
             speed,
             scale,
             Localizer.Get("Speed" + unit) + " ▾",
-            _tracker.Course is { } course
+            Direction is { } course
                 ? string.Format(culture, Localizer.Get("Heading"), Math.Round(course) % 360, Localizer.Compass(course))
                 : "",
             Length(_tracker.Trip),
@@ -345,7 +384,7 @@ public partial class SpeedView : TabView
         ShowSeamarks();
         Arrange();
         ShowOrientation();
-        ShowHeading();
+        _ = ShowHeadingAsync(quick: true);
         UpdateNight();
         ShowTrack();
         ShowPosition();
@@ -420,19 +459,14 @@ public partial class SpeedView : TabView
         Run($"orienter({(_settings.HeadingUp ? "true" : "false")})");
     }
 
-    private void ShowHeading()
-    {
-        if (_heading.Heading is { } heading)
-        {
-            Run($"diriger({Number(heading)})");
-        }
-    }
+    private Task ShowHeadingAsync(bool quick) =>
+        _heading.Heading is { } heading ? RunAsync($"diriger({Number(heading)},{(quick ? 200 : 800)})") : Task.CompletedTask;
 
     private void ShowPosition()
     {
         if (_tracker.Last is { } fix)
         {
-            Run($"placer({Number(fix.Latitude)},{Number(fix.Longitude)},{Number(fix.Accuracy ?? 0)},{(_tracker.Course is { } course ? Number(course) : "null")})");
+            Run($"placer({Number(fix.Latitude)},{Number(fix.Longitude)},{Number(fix.Accuracy ?? 0)},{(Direction is { } course ? Number(course) : "null")})");
         }
     }
 
@@ -455,7 +489,9 @@ public partial class SpeedView : TabView
         Run(script.Append("])").ToString());
     }
 
-    private async void Run(string script)
+    private void Run(string script) => _ = RunAsync(script);
+
+    private async Task RunAsync(string script)
     {
         if (!_pageReady)
         {

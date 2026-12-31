@@ -49,10 +49,10 @@ public sealed class AppSettings
         set => Preferences.Default.Set(SeamarksKey, value);
     }
 
-    /// <summary>En haut de la carte du compteur : la direction suivie, ou sinon le nord.</summary>
+    /// <summary>En haut de la carte du compteur : la direction (cap en marche, boussole à l'arrêt), ou sinon le nord.</summary>
     public bool HeadingUp
     {
-        get => Preferences.Default.Get(HeadingUpKey, false);
+        get => Preferences.Default.Get(HeadingUpKey, true);
         set => Preferences.Default.Set(HeadingUpKey, value);
     }
 

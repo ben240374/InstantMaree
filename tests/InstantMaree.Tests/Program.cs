@@ -648,6 +648,60 @@ await Test("Direction en haut : lissée, figée à l'arrêt, juste autour du nor
     Equal(held, filter.Heading);
 });
 
+await Test("Direction à l'arrêt : la boussole prend le relais, le GPS la reprend en marche", () =>
+{
+    var filter = new HeadingFilter();
+    True(filter.AddCompass(90));
+    Near(90, filter.Heading!.Value, 0.001);
+
+    // Un tour complet sur soi-même est suivi, à quelques degrés de retard près.
+    for (var angle = 90; angle <= 450; angle += 5)
+    {
+        filter.AddCompass(angle % 360);
+        True(Math.Abs(Math.IEEERemainder(filter.Heading!.Value - angle, 360)) < 15, $"{angle} : {filter.Heading}");
+    }
+
+    // En marche, la boussole ne compte plus, même à une allure hésitante.
+    True(filter.Add(200, 1.0));
+    True(filter.IsMoving);
+    Near(200, filter.Heading!.Value, 0.001);
+    True(!filter.AddCompass(20));
+    filter.Add(200, 0.5);
+    True(filter.IsMoving);
+
+    // Arrêt, puis GPS perdu : elle reprend la main aussitôt.
+    filter.Add(200, 0.1);
+    True(!filter.IsMoving && filter.AddCompass(20));
+    Near(20, filter.Heading!.Value, 0.001);
+    filter.Add(200, 3);
+    filter.Rest();
+    True(filter.AddCompass(20));
+});
+
+await Test("Boussole : à plat, incliné, debout et couché, la même direction", () =>
+{
+    foreach (var heading in new[] { 0.0, 45, 135, 200, 300 })
+    {
+        foreach (var tilt in new[] { 0.0, 30, 60, 90 })
+        {
+            // Haut de l'écran, puis dos de l'appareil, dans le repère est, nord, haut.
+            var (sh, ch) = Math.SinCos(heading * Math.PI / 180);
+            var (st, ct) = Math.SinCos(tilt * Math.PI / 180);
+            double[] up = [sh * ct, ch * ct, st], face = [-sh * st, -ch * st, ct];
+            double[] right = [up[1] * face[2] - up[2] * face[1], up[2] * face[0] - up[0] * face[2], up[0] * face[1] - up[1] * face[0]];
+            double[] Minus(double[] v) => [-v[0], -v[1], -v[2]];
+
+            // Axes X et Y de l'appareil selon la façon dont l'écran est tourné.
+            foreach (var (turns, x, y) in new[] { (0, right, up), (1, up, Minus(right)), (2, Minus(right), Minus(up)), (3, Minus(up), right) })
+            {
+                float[] matrix = [(float)x[0], (float)y[0], (float)face[0], (float)x[1], (float)y[1], (float)face[1], (float)x[2], (float)y[2], (float)face[2]];
+                var found = DeviceCompass.Heading(matrix, turns)!.Value;
+                True(Math.Abs(Math.IEEERemainder(found - heading, 360)) < 0.01, $"{heading}° incliné de {tilt}°, écran {turns} : {found}");
+            }
+        }
+    }
+});
+
 await Test("Cadran : agrandi sous la vitesse choisie, sans va-et-vient", () =>
 {
     var dial = new SpeedDial();

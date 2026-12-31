@@ -68,19 +68,19 @@ function etendre() {
   carte.invalidateSize({ animate: false });
   carte.dragging[marche ? 'disable' : 'enable']();
   carte.options.touchZoom = carte.options.doubleClickZoom = marche ? 'center' : true;
-  tourner(false);
+  tourner(0);
   if (suivre) centrer(false);
 }
 
 /* « vue » cumule les virages : de 350° à 10°, la carte tourne de 20° et non de 340° dans l'autre sens. */
 let virage = 0;
-function tourner(anime) {
+function tourner(duree) {
   cancelAnimationFrame(virage);
   const depart = angle, fin = marche ? vue : 0, debut = performance.now();
   direction.style.display = marche && connu && noms.length ? 'block' : 'none';
   if (noms.length) direction.textContent = noms[((Math.round(fin / 45) % 8) + 8) % 8];
   const pas = instant => {
-    const part = anime ? Math.min(1, Math.max(0, (instant - debut) / 800)) : 1;
+    const part = duree ? Math.min(1, Math.max(0, (instant - debut) / duree)) : 1;
     angle = depart + (fin - depart) * part;
     rose.style.transform = 'rotate(' + -angle + 'deg)';
     rose.querySelectorAll('b').forEach(b => { b.style.transform = 'rotate(' + angle + 'deg)'; });
@@ -181,14 +181,15 @@ function disposer(x, y, rayon, bas) {
   tracerRose();
   etendre();
 }
-function nommer(points) { noms = points.split(' '); tracerRose(); tourner(false); }
+function nommer(points) { noms = points.split(' '); tracerRose(); tourner(0); }
 function orienter(oui) { if (oui !== marche) { marche = oui; etendre(); } }
-function diriger(angle) {
-  if (!suivre && connu) return;
+function diriger(angle, duree) {
+  cap = angle;
+  if (!suivre && connu) { dessiner(); return; }
   const suite = connu;
   vue = connu ? vue + ((angle - vue) % 360 + 540) % 360 - 180 : angle;
   connu = true;
-  tourner(suite);
+  tourner(suite ? duree : 0);
 }
 function recentrer() { suivre = true; centrer(true); }
 

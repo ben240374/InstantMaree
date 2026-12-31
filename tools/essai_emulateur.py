@@ -2,7 +2,7 @@
 
 Usage : python essai_emulateur.py InstantMaree.apk dossier_captures
 """
-import re, subprocess, sys, time
+import math, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -138,6 +138,24 @@ def ecoutes():
     print("demandes de position :", lignes, flush=True)
     return lignes
 
+def boussole(angle):
+    """Tourne l'appareil virtuel, tenu debout, vers cette direction magnétique."""
+    a = math.radians(angle)
+    adb("emu", "sensor", "set", "acceleration", "0:9.81:0")
+    adb("emu", "sensor", "set", "magnetic-field", f"{-20 * math.sin(a):.2f}:-43:{-20 * math.cos(a):.2f}")
+
+def direction_lue(attendu, tolerance=12):
+    """Attend que le compteur affiche cette direction, à l'arrêt."""
+    for _ in range(12):
+        description = trouver(r"TRIP .*ODO").get("content-desc")
+        m = re.search(r"cap (\d+)°", description)
+        ecart = abs((int(m[1]) - attendu + 180) % 360 - 180) if m else 999
+        if ecart <= tolerance:
+            break
+        time.sleep(2)
+    print(f"boussole vers {attendu}° :", description, flush=True)
+    assert ecart <= tolerance, "la direction ne suit pas la boussole à l'arrêt"
+
 def vitesse():
     """Une sortie en mer simulée : 14,2 nœuds au départ de Saint-Malo, cap au nord-ouest."""
     latitude, longitude = 48.6480, -2.0400
@@ -148,12 +166,21 @@ def vitesse():
     toucher(r"^While using the app$")
     trouver(r"^GPS ±", essais=30)
     capture("34-vitesse-arret")
+
+    # À l'arrêt, la rose et la carte suivent la boussole.
+    for angle in (90, 180, 315):
+        boussole(angle)
+        direction_lue(angle)
+        capture(f"49-arret-boussole-{angle}")
+        carte_remplie(f"49-arret-boussole-{angle}")
+    boussole(0)
     for _ in range(60):
         latitude += 7.305 * .669 / 111195
         longitude -= 7.305 * .743 / (111195 * .6607)
         position(latitude, longitude, 14.2)
         time.sleep(.9)
     capture("35-vitesse")
+    carte_remplie("35-vitesse")
     assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
     noeuds, unite, trajet, total = compteur()
     assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
@@ -217,8 +244,8 @@ def vitesse():
     trouver(r"^Cadran agrandi sous, 10 km/h$")
     toucher(r"^Carte du compteur, Marine")
     toucher(r"^Terrestre$")
-    toucher(r"^En haut de la carte, Toujours le nord$")
-    toucher(r"^La direction suivie$")
+    toucher(r"^En haut de la carte, La direction suivie$")
+    toucher(r"^Toujours le nord$")
     capture("39-reglages-vitesse")
     adb("shell", "input", "keyevent", "BACK")
     toucher(r"^Vitesse$")
@@ -227,15 +254,15 @@ def vitesse():
     time.sleep(6)
     capture("40-vitesse-terrestre")
 
-    # Direction en haut : cap au nord-est, la carte doit tourner et la flèche pointer vers le haut.
+    # Nord en haut : cap au nord-est, seule la flèche tourne.
     latitude, longitude = 48.6500, -2.0500
     for _ in range(25):
         latitude += 7.305 * .7071 / 111195
         longitude += 7.305 * .7071 / (111195 * .6607)
         position(latitude, longitude, 14.2)
         time.sleep(.9)
-    capture("47-direction-en-haut")
-    carte_remplie("47-direction-en-haut")
+    capture("47-nord-en-haut")
+    carte_remplie("47-nord-en-haut")
     assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
@@ -254,6 +281,8 @@ def vitesse():
     toucher(r"^Réglages$")
     toucher(r"^Carte du compteur, Terrestre$")
     toucher(r"^Marine")
+    toucher(r"^En haut de la carte, Toujours le nord$")
+    toucher(r"^La direction suivie$")
     adb("shell", "input", "keyevent", "BACK")
     toucher(r"^Vitesse$")
     latitude, longitude = 48.6500, -2.0500

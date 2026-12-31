@@ -16,6 +16,7 @@
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
   <uses-feature android:name="android.hardware.location" android:required="false" />
   <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+  <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
 
   <!-- Depuis Android 11, il faut déclarer ce qu'on veut ouvrir : navigateur et messagerie. -->
   <queries>
