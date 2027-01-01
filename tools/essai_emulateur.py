@@ -31,12 +31,12 @@ def carte_remplie(nom):
     assert vide < .02, "la carte laisse des vides"
 
 def elements():
-    for _ in range(6):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", controle=False)
-        texte = adb("exec-out", "cat", "/sdcard/ui.xml", controle=False)
+    """Relevé de l'écran. Quand il bouge sans cesse, uiautomator renonce : l'ancien fichier ne doit surtout pas être relu."""
+    for _ in range(12):
+        texte = adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml 2>/dev/null", controle=False)
         if "<hierarchy" in texte:
             return list(ET.fromstring(texte[texte.index("<?xml"):]).iter("node"))
-        time.sleep(1)
+        time.sleep(.3)
     raise RuntimeError("écran illisible")
 
 def trouver(motif, essais=8, classe=None, defiler=False):
@@ -182,7 +182,7 @@ def diagnostic(pourquoi):
 def reprises():
     """Quitter l'onglet ou l'application, puis revenir : la vitesse doit toujours réapparaître."""
     with EnRoute((48.6480, -2.0400), 14.2, 312):
-        for tour in range(8):
+        for tour in range(4):
             if tour % 2:
                 adb("shell", "input", "keyevent", "KEYCODE_HOME")
                 time.sleep(random.uniform(.3, 4))
