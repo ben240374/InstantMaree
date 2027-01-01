@@ -699,7 +699,7 @@ await Test("Graphique météo : 24 heures dont 3 passées, rien hors du cadre", 
     {
         foreach (var (degrees, rain) in new (Func<int, double>, Func<int, double?>)[]
         {
-            (i => 9 + 3 * Math.Cos(i / 4.0), i => 50 + 50 * Math.Sin(i)), (_ => 7, _ => null), (i => -12 + i % 2 * 9, _ => 100), (i => 38 - i, _ => 0),
+            (i => 9 + 3 * Math.Cos(i / 4.0), i => 50 + 50 * Math.Sin(i)), (_ => 7, _ => null), (i => -12 + i % 2 * 9, _ => 100), (i => i % 5 == 0 ? 6 : 9 + i % 3, i => i * 4), (i => 38 - i, _ => 0),
         })
         {
             var weather = Forecast(degrees, rain);
@@ -709,6 +709,14 @@ await Test("Graphique météo : 24 heures dont 3 passées, rien hors du cadre", 
             Equal(9, texts.Count(t => t.Value.EndsWith('°')));
             True(texts.All(t => t.X > 10 && t.X < width - 10 && t.Y > 11 && t.Y <= ForecastScene.Height), "texte hors cadre");
             True(shapes.OfType<DialLine>().All(l => Math.Min(l.X1, l.X2) >= 0 && Math.Max(l.X1, l.X2) <= width && Math.Min(l.Y1, l.Y2) > 30 && Math.Max(l.Y1, l.Y2) < 190), "trait hors cadre");
+
+            // Aucune température n'est traversée par la courbe.
+            foreach (var text in texts.Where(t => t.Value.EndsWith('°')))
+            {
+                True(shapes.OfType<DialLine>().Where(l => l.Width == 4 && Math.Max(l.X1, l.X2) > text.X - 12 && Math.Min(l.X1, l.X2) < text.X + 12)
+                    .All(l => Math.Min(l.Y1, l.Y2) - 2 > text.Y + 3), $"{text.Value} traversé par la courbe");
+            }
+
             var icons = ForecastScene.Icons(weather, now, width);
             Equal(9, icons.Count);
             Equal(1, icons.Count(icon => icon.IsPast));
@@ -1096,6 +1104,8 @@ void RenderSamples(string folder)
 
     Save("vitesse", SpeedScene.Build(new SpeedReading(14.2, 40, "NŒUDS ▾", "cap 312° NO", "6,8 NM", "128 NM", "max 18,6", french), 1000, 1000 * SpeedScene.Ratio));
     Save("previsions", ForecastScene.Build(Forecast(i => 9 + 3 * Math.Cos(i / 4.0), i => i < 9 ? 5 : 30 + 3 * i), Utc("2027-01-01T14:30"), 331, bessin.TimeZone, "Maint."));
+    double[] real = [10, 10.4, 10.1, 10, 9.1, 9.5, 9.5, 9, 7.9, 6.1, 6, 6.3, 7, 7.4, 6, 6, 6.2, 7.1, 7, 8.3, 8, 7.6, 7.5, 8.9, 7];
+    Save("previsions-reel", ForecastScene.Build(Forecast(i => real[Math.Clamp(i + 3, 0, 24)], i => 50 + i % 4 * 9), Utc("2027-01-01T14:30"), 331, bessin.TimeZone, "Maint."));
     Save("previsions-chaud", ForecastScene.Build(Forecast(i => 24 + 7 * Math.Cos(i / 4.0), i => i == 3 ? 90 : 31), Utc("2027-01-01T14:30"), 331, bessin.TimeZone, "Maint."));
     Save("jour", DayScene.Build(BelgianTides.For(ostend), new DateOnly(2026, 12, 28), Utc("2026-12-28T09:30"), 1000, 600, ostend, french));
 

@@ -31,6 +31,9 @@ public static class ForecastScene
     private const string Card = "#1A2E4A";
     private const int Samples = 4;
 
+    /// <summary>Demi-largeur d'une température à deux chiffres.</summary>
+    private const double HalfText = 15;
+
     private static readonly (double Degrees, int R, int G, int B)[] Scale =
     [
         (0, 0x7C, 0x9C, 0xF5), (6, 0x5F, 0xA8, 0xF0), (12, 0x5F, 0xD3, 0xC8), (18, 0xC8, 0xD2, 0x6E), (24, 0xF7, 0xA8, 0x24), (32, 0xFF, 0x6A, 0x4D),
@@ -63,12 +66,15 @@ public static class ForecastScene
         var middle = (coldest + warmest) / 2;
         var range = Math.Max(LeastRange, warmest - coldest);
 
+        var curve = new List<(double X, double Degrees)>();
+
         double Place(WeatherHour hour) => X(hour.Time, current.Time, width);
         double Y(double degrees) => (CurveTop + CurveBottom) / 2 - (degrees - middle) / range * (CurveBottom - CurveTop);
 
-        // La courbe passe par chaque heure ; entre deux, elle s'arrondit sans dépasser les valeurs voisines.
-        var curve = new List<(double X, double Degrees)>();
+        // Le chiffre se pose au-dessus de tout ce que la courbe fait sous lui, même si elle grimpe d'un coup.
+        double Crest(double x) => curve.Where(point => Math.Abs(point.X - x) <= HalfText).Min(point => Y(point.Degrees));
 
+        // La courbe passe par chaque heure ; entre deux, elle s'arrondit sans dépasser les valeurs voisines.
         for (var i = 0; i < hours.Count - 1; i++)
         {
             var (before, from, to, after) = (hours[Math.Max(i - 1, 0)], hours[i], hours[i + 1], hours[Math.Min(i + 2, hours.Count - 1)]);
@@ -124,7 +130,7 @@ public static class ForecastScene
             var x = Place(hour);
             var isNow = hour.Time == current.Time;
             var opacity = hour.Time < current.Time ? 0.45 : 1;
-            shapes.Add(new DialText($"{Math.Round(hour.Temperature) + 0.0:F0}°", x, Y(hour.Temperature) - 11, 14, "#FFFFFF", DialWeight.Bold, opacity));
+            shapes.Add(new DialText($"{Math.Round(hour.Temperature) + 0.0:F0}°", x, Crest(x) - 11, 14, "#FFFFFF", DialWeight.Bold, opacity));
             shapes.Add(new DialText(
                 isNow ? nowLabel : $"{TimeZoneInfo.ConvertTime(hour.Time, zone).Hour} h", x, Height - 7, 11, isNow ? "#5FD3C8" : "#9FBBC8", DialWeight.SemiBold, opacity));
 
