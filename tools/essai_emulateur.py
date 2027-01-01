@@ -208,7 +208,7 @@ def methode_de_hauteur():
     assert abs(hauteur(avant) - hauteur(apres)) <= .5 and avant.split("MARÉE")[1:] == apres.split("MARÉE")[1:], "calcul de hauteur incorrect"
     capture("58-horloge-sinusoide")
 
-def vitesse():
+def compteur():
     """Lit la description du cadran de vitesse : (vitesse, unité, trajet, distance totale)."""
     texte = trouver(r"TRIP .*ODO", essais=20).get("content-desc")
     print("compteur :", texte, flush=True)
