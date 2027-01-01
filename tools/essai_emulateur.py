@@ -2,7 +2,7 @@
 
 Usage : python essai_emulateur.py InstantMaree.apk dossier_captures
 """
-import math, random, re, subprocess, sys, time
+import math, random, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -126,17 +126,35 @@ def position(latitude, longitude, noeuds=0, bouge=True):
         adb("emu", "sensor", "set", "acceleration", f"{random.uniform(-.5, .5):.2f}:9.81:{random.uniform(-.5, .5):.2f}")
     adb("emu", "geo", "fix", f"{longitude:.6f}", f"{latitude:.6f}", "0", "10", str(noeuds))
 
-def naviguer(depart, noeuds, secondes):
-    """Avance vers le nord-est à cette vitesse ; renvoie la position atteinte."""
-    (latitude, longitude), avant = depart, time.time()
-    fin = avant + secondes
-    while time.time() < fin:
-        time.sleep(.85)
-        maintenant = time.time()
-        pas = noeuds * .5144 * (maintenant - avant) * .7071
-        latitude, longitude, avant = latitude + pas / 111195, longitude + pas / (111195 * .6607), maintenant
-        position(latitude, longitude, noeuds)
-    return latitude, longitude
+class EnRoute:
+    """Fait avancer l'appareil sans interruption pendant qu'on lit l'écran : l'application vérifie le déplacement."""
+    def __init__(self, depart, noeuds, cap):
+        (self.latitude, self.longitude), self.noeuds, self.cap = depart, noeuds, math.radians(cap)
+        self.fin, self.erreur = threading.Event(), None
+        self.fil = threading.Thread(target=self.avancer, daemon=True)
+
+    def avancer(self):
+        avant = time.time()
+        try:
+            while not self.fin.wait(.8):
+                maintenant = time.time()
+                pas = self.noeuds * .5144 * (maintenant - avant)
+                self.latitude += pas * math.cos(self.cap) / 111195
+                self.longitude += pas * math.sin(self.cap) / (111195 * .6607)
+                avant = maintenant
+                position(self.latitude, self.longitude, self.noeuds)
+        except Exception as erreur:
+            self.erreur = erreur
+
+    def __enter__(self):
+        self.fil.start()
+        return self
+
+    def __exit__(self, *_):
+        self.fin.set()
+        self.fil.join()
+        if self.erreur:
+            raise self.erreur
 
 def fausse_vitesse():
     """À l'intérieur : téléphone posé, positions qui sautent, 10 à 35 km/h annoncés. Rien ne doit s'afficher ni compter."""
@@ -283,30 +301,31 @@ def vitesse():
     boussole(0)
     fausse_vitesse()
     carte_detachee()
-    for _ in range(60):
-        latitude += 7.305 * .669 / 111195
-        longitude -= 7.305 * .743 / (111195 * .6607)
-        position(latitude, longitude, 14.2)
-        time.sleep(.9)
-    capture("35-vitesse")
-    carte_remplie("35-vitesse")
-    print("satellites :", [l.strip()[:120] for l in adb("shell", "dumpsys", "location").splitlines() if re.search(r"cn0", l, re.I)][:6], flush=True)
-    assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
-    noeuds, unite, trajet, total = compteur()
-    assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
-    description = trouver(r"TRIP .*ODO").get("content-desc")
-    assert re.search(r"max 1[34],", description) and re.search(r"cap 31\d° NO", description), "maximum ou cap incorrect"
-    coordonnees = trouver(r"^48°\d\d,\d{3}' N   2°\d\d,\d{3}' W$").get("text")
-    attendues = [abs(v) % 1 * 60 for v in (latitude, longitude)]
-    lues = [float(t.replace(",", ".")) for t in re.findall(r"°(\d\d,\d{3})'", coordonnees)]
-    print("coordonnées :", coordonnees, flush=True)
-    assert all(abs(a - b) < .02 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
-    assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
-    toucher(r"^Unité de vitesse, NŒUDS$")
-    kmh, unite, trajet_km, _ = compteur()
-    assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and abs(trajet_km - trajet * 1.852) < .2, "conversion incorrecte"
-    toucher(r"^Unité de vitesse, KM/H$")
-    toucher(r"^Unité de vitesse, MPH$")
+    with EnRoute((latitude, longitude), 14.2, 312) as route:
+        time.sleep(42)
+        capture("35-vitesse")
+        carte_remplie("35-vitesse")
+        print("satellites :", [l.strip()[:120] for l in adb("shell", "dumpsys", "location").splitlines() if re.search(r"cn0", l, re.I)][:6], flush=True)
+        assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
+        noeuds, unite, trajet, total = compteur()
+        assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
+        description = trouver(r"TRIP .*ODO").get("content-desc")
+        assert re.search(r"max 1[34],", description) and re.search(r"cap 31\d° NO", description), "maximum ou cap incorrect"
+        coordonnees = trouver(r"^48°\d\d,\d{3}' N   2°\d\d,\d{3}' W$").get("text")
+        attendues = [abs(v) % 1 * 60 for v in (route.latitude, route.longitude)]
+        lues = [float(t.replace(",", ".")) for t in re.findall(r"°(\d\d,\d{3})'", coordonnees)]
+        print("coordonnées :", coordonnees, flush=True)
+        assert all(abs(a - b) < .03 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
+        assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
+        toucher(r"^Unité de vitesse, NŒUDS$")
+        kmh, unite, trajet_km, _ = compteur()
+        assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and abs(trajet_km - trajet * 1.852) < .2, "conversion incorrecte"
+        toucher(r"^Unité de vitesse, KM/H$")
+        toucher(r"^Unité de vitesse, MPH$")
+    latitude, longitude = route.latitude, route.longitude
+    position(latitude, longitude)
+    time.sleep(6)
+    trajet = compteur()[2]
 
     # Écran éteint : deux milles parcourus ne doivent rien ajouter.
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
@@ -391,25 +410,25 @@ def vitesse():
     capture("40-vitesse-terrestre")
 
     # Nord en haut : cap au nord-est, seule la flèche tourne.
-    latitude, longitude = 48.6500, -2.0500
-    for _ in range(25):
-        latitude += 7.305 * .7071 / 111195
-        longitude += 7.305 * .7071 / (111195 * .6607)
-        position(latitude, longitude, 14.2)
-        time.sleep(.9)
-    capture("47-nord-en-haut")
-    carte_remplie("47-nord-en-haut")
-    assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
+    with EnRoute((48.6500, -2.0500), 14.2, 45):
+        time.sleep(18)
+        capture("47-nord-en-haut")
+        carte_remplie("47-nord-en-haut")
+        assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
-    route = naviguer((48.6500, -2.0500), 2.8, 4)
+    lieu = (48.6500, -2.0500)
     for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (48.6, "0-120", "52-route-90"), (70.2, "0-160", "53-route-130"), (54, "0-120", None), (32.4, "0-80", None), (2.8, "0-10", None)):
-        route = naviguer(route, noeuds, 9)
-        description = trouver(r"TRIP .*ODO").get("content-desc")
-        print("cadran agrandi :", description, flush=True)
-        assert description.endswith(echelle), "échelle du compteur incorrecte"
-        if nom:
-            capture(nom)
+        with EnRoute(lieu, noeuds, 45) as route:
+            time.sleep(10)
+            description = trouver(r"TRIP .*ODO").get("content-desc")
+            print("cadran agrandi :", description, flush=True)
+            assert description.endswith(echelle), "échelle du compteur incorrecte"
+            lue = float(description.split()[0].replace(",", "."))
+            assert abs(lue - noeuds * 1.852) < 1, "vitesse incorrecte"
+            if nom:
+                capture(nom)
+        lieu = route.latitude, route.longitude
     position(48.6500, -2.0500)
     toucher(r"^Horloge$")
 
@@ -424,17 +443,13 @@ def vitesse():
     lue = limite_lue()
     adb("shell", "input", "keyevent", "BACK")
     toucher(r"^Vitesse$")
-    latitude, longitude = 48.6500, -2.0500
-    for _ in range(20):
-        latitude += 7.305 * .7071 / 111195
-        longitude += 7.305 * .7071 / (111195 * .6607)
-        position(latitude, longitude, 14.2)
-        time.sleep(.9)
-    capture("48-marine-direction-en-haut")
-    carte_remplie("48-marine-direction-en-haut")
-    description = trouver(r"TRIP .*ODO").get("content-desc")
-    print(f"limite {lue} km/h :", description, flush=True)
-    assert description.endswith("0-40"), "le cadran agrandi jusqu'à 40 km/h ne s'affiche pas"
+    with EnRoute((48.6500, -2.0500), 14.2, 45):
+        time.sleep(18)
+        capture("48-marine-direction-en-haut")
+        carte_remplie("48-marine-direction-en-haut")
+        description = trouver(r"TRIP .*ODO").get("content-desc")
+        print(f"limite {lue} km/h :", description, flush=True)
+        assert description.endswith("0-40"), "le cadran agrandi jusqu'à 40 km/h ne s'affiche pas"
     position(48.6500, -2.0500)
     toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)
