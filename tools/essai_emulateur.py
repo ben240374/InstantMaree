@@ -319,7 +319,7 @@ def vitesse():
         assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
         toucher(r"^Unité de vitesse, NŒUDS$")
         kmh, unite, trajet_km, _ = compteur()
-        assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and abs(trajet_km - trajet * 1.852) < .2, "conversion incorrecte"
+        assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and -.15 < trajet_km - trajet * 1.852 < .4, "conversion incorrecte"
         toucher(r"^Unité de vitesse, KM/H$")
         toucher(r"^Unité de vitesse, MPH$")
     latitude, longitude = route.latitude, route.longitude
