@@ -71,8 +71,11 @@ public static class ForecastScene
         double Place(WeatherHour hour) => X(hour.Time, current.Time, width);
         double Y(double degrees) => (CurveTop + CurveBottom) / 2 - (degrees - middle) / range * (CurveBottom - CurveTop);
 
+        // Écart entre deux points calculés : un trait qui commence hors du chiffre peut encore y entrer.
+        var between = (width - 2 * Margin) / (PastHours + NextHours) / Samples;
+
         // Le chiffre se pose au-dessus de tout ce que la courbe fait sous lui, même si elle grimpe d'un coup.
-        double Crest(double x) => curve.Where(point => Math.Abs(point.X - x) <= HalfText).Min(point => Y(point.Degrees));
+        double Crest(double x) => curve.Where(point => Math.Abs(point.X - x) <= HalfText + between).Min(point => Y(point.Degrees));
 
         // La courbe passe par chaque heure ; entre deux, elle s'arrondit sans dépasser les valeurs voisines.
         for (var i = 0; i < hours.Count - 1; i++)
