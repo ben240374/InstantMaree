@@ -34,6 +34,17 @@
 
         <!-- Une liste recyclée : 72 lignes créées d'un coup ralentiraient l'ouverture. -->
         <CollectionView x:Name="Hours" Grid.Row="2" IsGrouped="True" SelectionMode="None" IsVisible="False">
+            <!-- Le graphique défile avec la liste : couché, il ne lui prend pas la place. -->
+            <CollectionView.Header>
+                <ContentView Padding="0,0,0,2">
+                    <Border x:Name="ChartCard" Style="{StaticResource Card}" Padding="0">
+                        <Grid HeightRequest="208">
+                            <GraphicsView x:Name="Chart" InputTransparent="True" />
+                            <AbsoluteLayout x:Name="ChartIcons" InputTransparent="True" />
+                        </Grid>
+                    </Border>
+                </ContentView>
+            </CollectionView.Header>
             <CollectionView.GroupHeaderTemplate>
                 <DataTemplate x:DataType="views:WeatherDay">
                     <VerticalStackLayout Padding="6,10,6,4" Spacing="2">

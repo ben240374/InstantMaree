@@ -102,7 +102,7 @@ public sealed class WeatherClient(HttpClient http)
     public async Task<List<WeatherHour>> GetAsync(double latitude, double longitude, CancellationToken cancellation = default)
     {
         var place = string.Create(CultureInfo.InvariantCulture,
-            $"latitude={latitude:F4}&longitude={longitude:F4}&timeformat=unixtime&timezone=UTC&forecast_hours={RequestedHours}");
+            $"latitude={latitude:F4}&longitude={longitude:F4}&timeformat=unixtime&timezone=UTC&past_hours={ForecastScene.PastHours}&forecast_hours={RequestedHours}");
 
         var sea = SeaAsync(place, cancellation);
         var sky = ParseSky(await ReadAsync(

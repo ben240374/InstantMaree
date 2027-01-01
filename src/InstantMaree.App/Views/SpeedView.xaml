@@ -16,7 +16,7 @@
         </Border>
 
         <VerticalStackLayout Spacing="10" Margin="12" HorizontalOptions="End" VerticalOptions="Start">
-            <ImageButton Source="icon_recenter.png" Clicked="OnRecenter" Style="{StaticResource IconButton}" BackgroundColor="#E61A2E4A"
+            <ImageButton x:Name="RecenterButton" Source="icon_recenter.png" Clicked="OnRecenter" Style="{StaticResource IconButton}" BackgroundColor="#E61A2E4A"
                          CornerRadius="24" SemanticProperties.Description="{DynamicResource L_Recenter}" />
             <ImageButton Source="icon_reset.png" Clicked="OnReset" Style="{StaticResource IconButton}" BackgroundColor="#E61A2E4A"
                          CornerRadius="24" SemanticProperties.Description="{DynamicResource L_ResetTrip}" />

@@ -483,27 +483,234 @@ await Test("Compteur : à l'arrêt, une heure de GPS qui flotte ne compte rien",
 await Test("Compteur : écran éteint, saut, position vague ou en désordre ne comptent pas", () =>
 {
     var tracker = new SpeedTracker();
-    tracker.Add(Fix(0, 0, 0, 5));
-    tracker.Add(Fix(2, 10, 0, 5));
-    Near(10, tracker.Trip, 0.01);
+
+    for (var t = 0; t <= 6; t++)
+    {
+        tracker.Add(Fix(t, 5 * t, 0, 5));
+    }
+
+    Near(30, tracker.Trip, 0.01);
+    Near(5, tracker.Speed!.Value, 0.001);
 
     tracker.Interrupt();
     Equal(null, tracker.Speed);
-    Equal(TrackChange.Segment, tracker.Add(Fix(5, 3000, 0, 5)));
-    Near(10, tracker.Trip, 0.01);
+    Equal(TrackChange.Segment, tracker.Add(Fix(9, 3000, 0, 5)));
+    Near(30, tracker.Trip, 0.01);
 
     Equal(TrackChange.Segment, tracker.Add(Fix(60, 5000, 0, 5)));
     Equal(TrackChange.Segment, tracker.Add(Fix(61, 9000, 0, 5)));
-    Near(10, tracker.Trip, 0.01);
+    Near(30, tracker.Trip, 0.01);
 
-    Equal(TrackChange.None, tracker.Add(Fix(62, 9900, 0, null, 800)));
+    for (var t = 62; t <= 65; t++)
+    {
+        tracker.Add(Fix(t, 9000 + 5 * (t - 61), 0, 5));
+    }
+
+    Near(50, tracker.Trip, 0.01);
+    Equal(TrackChange.None, tracker.Add(Fix(66, 9900, 0, null, 800)));
     Near(5, tracker.Speed!.Value, 0.001);
-    Equal(TrackChange.None, tracker.Add(Fix(61, 9100, 0, 5)));
-    Equal(TrackChange.Point, tracker.Add(Fix(63, 9010, 0, 5)));
-    Near(20, tracker.Trip, 0.01);
+    Equal(TrackChange.None, tracker.Add(Fix(65, 9100, 0, 5)));
+    Equal(TrackChange.Point, tracker.Add(Fix(67, 9030, 0, 5)));
+    Near(60, tracker.Trip, 0.01);
 
-    tracker.Add(Fix(90, 9900, 0, null, 800));
+    tracker.Add(Fix(95, 9900, 0, null, 800));
     Equal(null, tracker.Speed);
+});
+
+// Le cas vu à 3 m d'une baie vitrée : 10 à 35 km/h annoncés, positions qui sautent, téléphone immobile.
+GpsFix Indoors(Random random, int t, double wander, bool doubtful, double? margin) =>
+    Fix(t, wander * Math.Sin(t / 7.0) + random.NextDouble() * 8 - 4, wander * Math.Cos(t / 11.0) + random.NextDouble() * 8 - 4,
+        2.8 + random.NextDouble() * 7, 4, random.NextDouble() * 360) with { IsDoubtful = doubtful, SpeedAccuracy = margin };
+
+await Test("Compteur : à l'intérieur, une vitesse inventée reste à zéro", () =>
+{
+    foreach (var (doubtful, margin, most) in new (bool, double?, int)[] { (true, null, 0), (false, 3, 0), (true, 3, 0), (false, null, 18) })
+    {
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            var random = new Random(seed);
+            var tracker = new SpeedTracker();
+            var shown = 0;
+
+            for (var t = 0; t < 900; t++)
+            {
+                tracker.Add(Indoors(random, t, 6, doubtful, margin));
+                shown += tracker.Speed > 0 ? 1 : 0;
+            }
+
+            // Sans aucun indice de doute, quelques coïncidences restent possibles : moins de 2 % du temps.
+            True(shown <= most, $"{shown} s affichées sur 900 (doute {doubtful}, marge {margin}, tirage {seed})");
+
+            if (most == 0)
+            {
+                Equal(0.0, tracker.Trip);
+                Equal(0.0, tracker.Maximum);
+                Equal(null, tracker.Course);
+            }
+        }
+    }
+});
+
+await Test("Compteur : en mer, la vitesse s'affiche vite et ne s'éteint pas", () =>
+{
+    foreach (var knots in new[] { 1.5, 3, 6, 14, 30, 70 })
+    {
+        foreach (var doubtful in new[] { false, true })
+        {
+            for (var seed = 1; seed <= 10; seed++)
+            {
+                var random = new Random(seed);
+                var speed = knots * SpeedUnits.Knot;
+                var tracker = new SpeedTracker();
+                var (north, east, lost) = (0.0, 0.0, 0);
+                int? seen = null;
+
+                for (var t = 0; t <= 300; t++)
+                {
+                    // Une route qui serpente : jusqu'à 60° de part et d'autre, en une minute.
+                    var route = Math.PI / 3 * Math.Sin(t / 20.0);
+                    north += t == 0 ? 0 : speed * Math.Cos(route);
+                    east += t == 0 ? 0 : speed * Math.Sin(route);
+                    tracker.Add(Fix(t, north + random.NextDouble() * 0.6 - 0.3, east + random.NextDouble() * 0.6 - 0.3,
+                        speed * (0.95 + random.NextDouble() * 0.1), 4, (route * 180 / Math.PI + 360) % 360) with { IsDoubtful = doubtful, SpeedAccuracy = 0.4 });
+                    seen ??= tracker.Speed > 0 ? t : null;
+                    lost += seen is not null && tracker.Speed is not > 0 ? 1 : 0;
+                }
+
+                var what = $"{knots} nœuds, doute {doubtful}, tirage {seed}";
+                True(seen <= (doubtful ? 12 : 5), $"{what} : vue après {seen} s");
+                True(lost <= (knots < 2 ? 15 : 0), $"{what} : éteinte {lost} s");
+                True(Math.Abs(tracker.Trip / (speed * 300) - 1) < (knots < 2 ? 0.12 : 0.03), $"{what} : trajet {tracker.Trip:F0} m sur {speed * 300:F0}");
+            }
+        }
+    }
+});
+
+await Test("Compteur : départ, demi-tour et arrêt", () =>
+{
+    var tracker = new SpeedTracker();
+    var (north, east) = (0.0, 0.0);
+    var shown = new List<double>();
+
+    for (var t = 0; t < 60; t++)
+    {
+        var speed = t < 10 ? 0 : t < 45 ? 3 : 0.0;
+        var route = Math.Clamp((t - 25) / 8.0, 0, 1) * Math.PI;
+        north += speed * Math.Cos(route);
+        east += speed * Math.Sin(route);
+        tracker.Add(Fix(t, north, east, speed, 4, (route * 180 / Math.PI + 359.9) % 360));
+        shown.Add(tracker.Speed ?? -1);
+    }
+
+    True(shown.Take(10).Skip(1).All(s => s == 0));
+    True(shown.Skip(13).Take(31).All(s => s > 0), string.Join(' ', shown));
+    True(shown.Skip(45).All(s => s == 0), "arrêt non vu");
+    // Un peu moins que les 105 m parcourus : la première seconde et les courbes coupées au plus court.
+    Near(100, tracker.Trip, 5);
+});
+
+await Test("Téléphone posé ou tenu en main", () =>
+{
+    bool Still(double noise, double sway, int count = 80)
+    {
+        var random = new Random(5);
+        var detector = new StillnessDetector();
+
+        for (var i = 0; i < count; i++)
+        {
+            var t = i * 0.06;
+            detector.Add(TimeSpan.FromSeconds(t), noise * (random.NextDouble() - 0.5) + sway * Math.Sin(t), 9.8, noise * (random.NextDouble() - 0.5));
+        }
+
+        return detector.IsStill;
+    }
+
+    True(Still(0.05, 0));
+    True(!Still(0.4, 0), "tremblement de la main");
+    True(!Still(0.05, 0.2), "balancement d'un bateau");
+    True(!Still(0.05, 0, 5), "trop tôt pour conclure");
+});
+
+await Test("Hauteur : douzièmes ou sinusoïde, seules les hauteurs changent", () =>
+{
+    TideEvent[] tides = [new(Utc("2027-01-01T06:00"), 2, false, null), new(Utc("2027-01-01T12:12"), 11, true, 90), new(Utc("2027-01-01T18:24"), 2, false, null)];
+    var at = Utc("2027-01-01T07:33");
+    var twelfths = TideClock.At(tides, at)!;
+    var sine = TideClock.At(tides, at, HeightMethod.Sine)!;
+    Near(3.5, twelfths.Height, 0.001);
+    Near(3.318, sine.Height, 0.001);
+    Near((sine.Height - 2) / 9, sine.Level, 0.0001);
+    Equal(twelfths.NeedleAngle, sine.NeedleAngle);
+    True(twelfths.RisingMarks.Zip(sine.RisingMarks).All(pair => pair.First.Time == pair.Second.Time));
+    Near(TideDays.HeightAt(tides, at)!.Value, sine.Height, 0.0001);
+
+    // Au plus 2,6 % du marnage d'écart ; aucun aux marées ni à mi-marée.
+    for (var p = 0.0; p <= 1; p += 0.01)
+    {
+        True(Math.Abs(TideHeights.RangeFraction(p, HeightMethod.Sine) - TideHeights.RangeFraction(p, HeightMethod.Twelfths)) < 0.026, $"{p}");
+    }
+
+    Near(0.5, TideHeights.RangeFraction(0.5, HeightMethod.Sine), 1e-9);
+    Near(1, TideHeights.RangeFraction(1, HeightMethod.Sine), 1e-9);
+});
+
+await Test("Entre deux marées : durée et marnage, d'après ce qui est affiché", () =>
+{
+    TideEvent[] tides =
+    [
+        new(Utc("2027-01-01T00:01:20"), 2.59, true, 51), new(Utc("2027-01-01T06:08:40"), 0.66, false, null),
+        new(Utc("2027-01-01T12:31"), 2.69, true, 47), new(Utc("2027-01-01T18:43"), 0.72, false, null),
+    ];
+    var first = TideFlow.After(tides, tides[0], 2)!;
+    Equal("6 h 08", Durations.Lasting(first.Duration));
+    Near(-1.93, first.Range, 0.0001);
+    True(!first.IsRising);
+    Equal("6 h 22", Durations.Lasting(TideFlow.After(tides, tides[1], 2)!.Duration));
+    True(TideFlow.After(tides, tides[2], 2)!.Includes(Utc("2027-01-01T14:01")));
+    Equal(null, TideFlow.After(tides, tides[3], 2));
+
+    // Un trou dans les données ne donne pas une fausse durée.
+    Equal(null, TideFlow.After([tides[0], tides[3]], tides[0], 2));
+});
+
+WeatherData Forecast(Func<int, double> degrees, Func<int, double?> rain, int first = -3) => new(
+    [.. Enumerable.Range(first, 75).Select(i => new WeatherHour(Utc("2027-01-01T14:00").AddHours(i), degrees(i), 61, true, rain(i), 10, 20, 270, null, null, null, null))],
+    Utc("2027-01-01T14:02"), TideError.None);
+
+await Test("Graphique météo : 24 heures dont 3 passées, rien hors du cadre", () =>
+{
+    var now = Utc("2027-01-01T14:30");
+
+    foreach (var width in new[] { 296.0, 331, 576 })
+    {
+        foreach (var (degrees, rain) in new (Func<int, double>, Func<int, double?>)[]
+        {
+            (i => 9 + 3 * Math.Cos(i / 4.0), i => 50 + 50 * Math.Sin(i)), (_ => 7, _ => null), (i => -12 + i % 2 * 9, _ => 100), (i => 38 - i, _ => 0),
+        })
+        {
+            var weather = Forecast(degrees, rain);
+            var shapes = ForecastScene.Build(weather, now, width, bessin.TimeZone, "Maint.");
+            var texts = shapes.OfType<DialText>().ToList();
+            Equal("12 h|Maint.|18 h|21 h|0 h|3 h|6 h|9 h|12 h", string.Join('|', texts.Where(t => t.Size == 11).Select(t => t.Value)));
+            Equal(9, texts.Count(t => t.Value.EndsWith('°')));
+            True(texts.All(t => t.X > 10 && t.X < width - 10 && t.Y > 11 && t.Y <= ForecastScene.Height), "texte hors cadre");
+            True(shapes.OfType<DialLine>().All(l => Math.Min(l.X1, l.X2) >= 0 && Math.Max(l.X1, l.X2) <= width && Math.Min(l.Y1, l.Y2) > 30 && Math.Max(l.Y1, l.Y2) < 190), "trait hors cadre");
+            var icons = ForecastScene.Icons(weather, now, width);
+            Equal(9, icons.Count);
+            Equal(1, icons.Count(icon => icon.IsPast));
+            True(icons.All(icon => icon.X >= ForecastScene.IconSize / 2 && icon.X <= width - ForecastScene.IconSize / 2));
+        }
+    }
+
+    // Une ancienne copie, sans les heures passées : le graphique commence à maintenant.
+    var late = Forecast(i => 9, _ => 40, 0);
+    Equal(8, ForecastScene.Icons(late, now, 331).Count);
+    True(ForecastScene.Build(late, now, 331, bessin.TimeZone, "Maint.").Count > 20);
+    Equal(0, ForecastScene.Build(late, now.AddDays(9), 331, bessin.TimeZone, "Maint.").Count);
+    Equal(0, ForecastScene.Build(null, now, 331, bessin.TimeZone, "Maint.").Count);
+
+    // Bleu quand il fait froid, orange quand il fait chaud.
+    True(ForecastScene.Color(3).B > ForecastScene.Color(3).R && ForecastScene.Color(26).R > ForecastScene.Color(26).B);
 });
 
 await Test("Compteur : cap déduit du trajet quand le GPS donne zéro, vitesse tue à l'arrêt", () =>
@@ -874,6 +1081,8 @@ void RenderSamples(string folder)
     }
 
     Save("vitesse", SpeedScene.Build(new SpeedReading(14.2, 40, "NŒUDS ▾", "cap 312° NO", "6,8 NM", "128 NM", "max 18,6", french), 1000, 1000 * SpeedScene.Ratio));
+    Save("previsions", ForecastScene.Build(Forecast(i => 9 + 3 * Math.Cos(i / 4.0), i => i < 9 ? 5 : 30 + 3 * i), Utc("2027-01-01T14:30"), 331, bessin.TimeZone, "Maint."));
+    Save("previsions-chaud", ForecastScene.Build(Forecast(i => 24 + 7 * Math.Cos(i / 4.0), i => i == 3 ? 90 : 31), Utc("2027-01-01T14:30"), 331, bessin.TimeZone, "Maint."));
     Save("jour", DayScene.Build(BelgianTides.For(ostend), new DateOnly(2026, 12, 28), Utc("2026-12-28T09:30"), 1000, 600, ostend, french));
 
     foreach (var angle in new[] { 40.0, 112, 178, 230, 300 })

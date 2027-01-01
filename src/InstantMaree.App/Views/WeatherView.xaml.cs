@@ -26,7 +26,13 @@ public partial class WeatherView : TabView
     private DateTimeOffset _shownHour;
 
     public WeatherView(MainViewModel main)
-        : base(main) => InitializeComponent();
+        : base(main)
+    {
+        InitializeComponent();
+        Chart.Drawable = new SceneDrawable((width, _) =>
+            ForecastScene.Build(Main.Weather, DateTimeOffset.UtcNow, width, Main.Port.TimeZone, Localizer.Get("NowShort")));
+        Chart.SizeChanged += (_, _) => Dispatcher.Dispatch(ShowChart);
+    }
 
     public override void Reload()
     {
@@ -49,6 +55,7 @@ public partial class WeatherView : TabView
         }
 
         ShowNow(current, unit);
+        ShowChart();
 
         // Dans une rivière ou un estuaire, le modèle ne connaît pas les vagues : la colonne reste vide.
         var hours = weather!.Upcoming(now).ToList();
@@ -76,6 +83,31 @@ public partial class WeatherView : TabView
         {
             Reload();
         }
+    }
+
+    /// <summary>La courbe est dessinée ; les dessins du ciel, des images, sont posés par-dessus.</summary>
+    private void ShowChart()
+    {
+        ChartIcons.Clear();
+        Chart.Invalidate();
+
+        if (Main.Weather is not { } weather || Chart.Width <= 0)
+        {
+            return;
+        }
+
+        var icons = ForecastScene.Icons(weather, DateTimeOffset.UtcNow, Chart.Width);
+        const double size = ForecastScene.IconSize;
+
+        foreach (var icon in icons)
+        {
+            var image = new Image { Source = Icon(icon.Hour), Opacity = icon.IsPast ? 0.45 : 1 };
+            AbsoluteLayout.SetLayoutBounds(image, new Rect(icon.X - size / 2, icon.Y - size / 2, size, size));
+            ChartIcons.Add(image);
+        }
+
+        SemanticProperties.SetDescription(Chart, Localizer.Get("TemperatureChart") + " : " + string.Join(", ", icons.Select(icon =>
+            $"{DialScene.LocalHour(icon.Hour.Time, Main.Port.TimeZone)} {Degrees(icon.Hour.Temperature)}")));
     }
 
     private void ShowNow(WeatherHour hour, WindUnit unit)

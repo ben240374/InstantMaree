@@ -20,6 +20,9 @@ public partial class SpeedView : TabView
 
     private const string SlideName = "Slide";
 
+    /// <summary>Adresse par laquelle la page annonce qu'elle suit la position (1) ou non (0).</summary>
+    private const string FollowScheme = "suivi:";
+
     /// <summary>Sans position depuis ce délai, la vitesse affichée ne vaut plus rien.</summary>
     private static readonly TimeSpan SignalLost = TimeSpan.FromSeconds(10);
 
@@ -32,6 +35,7 @@ public partial class SpeedView : TabView
     private readonly SpeedTracker _tracker = AppSettings.ReadTracker();
     private readonly GpsReceiver _gps = new();
     private readonly CompassReceiver _compass = new();
+    private readonly MotionReceiver _motion = new();
     private readonly IDispatcherTimer _watch;
     private readonly SpeedDial _dial = new();
     private readonly HeadingFilter _heading = new();
@@ -45,6 +49,7 @@ public partial class SpeedView : TabView
     private bool _listening;
     private bool _starting;
     private bool _asked;
+    private bool _following = true;
     private bool _pageAsked;
     private bool _pageReady;
     private bool? _night;
@@ -74,6 +79,7 @@ public partial class SpeedView : TabView
         UpdateNight();
         ShowSeamarks();
         ShowOrientation();
+        ShowFollowing();
         _ = LoadPageAsync();
     }
 
@@ -92,6 +98,10 @@ public partial class SpeedView : TabView
         _compass.Locate(_tracker.Last?.Latitude ?? Main.Port.Latitude, _tracker.Last?.Longitude ?? Main.Port.Longitude);
         _turning = false;
         _compass.Start();
+        _motion.Start();
+
+        // Une carte déplacée puis quittée suit de nouveau au retour.
+        Run("reprendre()");
         _ = StartAsync(ask: !_asked);
     }
 
@@ -106,6 +116,7 @@ public partial class SpeedView : TabView
         DeviceDisplay.Current.KeepScreenOn = false;
         _watch.Stop();
         _compass.Stop();
+        _motion.Stop();
         Stop();
         AppSettings.SaveTracker(_tracker);
     }
@@ -220,7 +231,7 @@ public partial class SpeedView : TabView
             return;
         }
 
-        var change = _tracker.Add(fix);
+        var change = _tracker.Add(fix with { IsDoubtful = fix.IsDoubtful || _motion.IsStill });
         _heardAt = DateTimeOffset.UtcNow;
         var turned = _heading.Add(_tracker.Course, _tracker.Speed);
         Refresh();
@@ -511,6 +522,14 @@ public partial class SpeedView : TabView
 
     private static string Number(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
 
+    /// <summary>Orange quand la carte, déplacée du doigt, ne suit plus la position.</summary>
+    private void ShowFollowing()
+    {
+        RecenterButton.BackgroundColor = Color.FromArgb(_following ? "#E61A2E4A" : "#F7A824");
+        RecenterButton.Source = _following ? "icon_recenter.png" : "icon_recenter_dark.png";
+        SemanticProperties.SetDescription(RecenterButton, Localizer.Get(_following ? "Recenter" : "MapDetached"));
+    }
+
     private void OnRecenter(object? sender, EventArgs e) => Run("recentrer()");
 
     private async void OnReset(object? sender, EventArgs e)
@@ -547,6 +566,14 @@ public partial class SpeedView : TabView
     /// <summary>Les mentions de la carte s'ouvrent dans le navigateur.</summary>
     private async void OnNavigating(object? sender, WebNavigatingEventArgs e)
     {
+        if (e.Url.StartsWith(FollowScheme, StringComparison.Ordinal))
+        {
+            e.Cancel = true;
+            _following = e.Url.EndsWith('1');
+            ShowFollowing();
+            return;
+        }
+
         if (!e.Url.StartsWith("https://", StringComparison.Ordinal))
         {
             return;

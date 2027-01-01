@@ -11,6 +11,9 @@ public static class Durations
     /// <summary>Temps écoulé, en minutes entières.</summary>
     public static string Since(TimeSpan time) => Minutes((int)Math.Floor(time.TotalMinutes));
 
+    /// <summary>Durée entre deux heures affichées, à la minute.</summary>
+    public static string Lasting(TimeSpan time) => Minutes((int)Math.Round(time.TotalMinutes));
+
     /// <summary>Écart signé, à la seconde.</summary>
     public static string Signed(TimeSpan time)
     {

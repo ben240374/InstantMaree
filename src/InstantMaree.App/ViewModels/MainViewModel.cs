@@ -203,7 +203,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void Tick()
     {
         var now = DateTimeOffset.UtcNow;
-        Clock = TideClock.At(_events, now);
+        Clock = TideClock.At(_events, now, _settings.HeightMethod);
 
         var local = TimeZoneInfo.ConvertTime(now, Port.TimeZone);
         var date = local.ToString("dddd d MMMM · HH:mm", Localizer.Culture);

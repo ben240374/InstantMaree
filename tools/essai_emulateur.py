@@ -2,7 +2,7 @@
 
 Usage : python essai_emulateur.py InstantMaree.apk dossier_captures
 """
-import math, re, subprocess, sys, time
+import math, random, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -120,10 +120,95 @@ def cadran_anime():
     print("cadran :", " ".join(f"{m:.3f}" for m in mesures), flush=True)
     assert mesures[0] > .05 and mesures[1] < .02 and .002 < mesures[2] and mesures[3] < .02, "zoom ou tour d'horloge incorrect"
 
-def position(latitude, longitude, noeuds=0):
+def position(latitude, longitude, noeuds=0, bouge=True):
+    if noeuds and bouge:
+        # En route, l'appareil tremble toujours un peu.
+        adb("emu", "sensor", "set", "acceleration", f"{random.uniform(-.5, .5):.2f}:9.81:{random.uniform(-.5, .5):.2f}")
     adb("emu", "geo", "fix", f"{longitude:.6f}", f"{latitude:.6f}", "0", "10", str(noeuds))
 
-def compteur():
+def naviguer(depart, noeuds, secondes):
+    """Avance vers le nord-est à cette vitesse ; renvoie la position atteinte."""
+    (latitude, longitude), avant = depart, time.time()
+    fin = avant + secondes
+    while time.time() < fin:
+        time.sleep(.85)
+        maintenant = time.time()
+        pas = noeuds * .5144 * (maintenant - avant) * .7071
+        latitude, longitude, avant = latitude + pas / 111195, longitude + pas / (111195 * .6607), maintenant
+        position(latitude, longitude, noeuds)
+    return latitude, longitude
+
+def fausse_vitesse():
+    """À l'intérieur : téléphone posé, positions qui sautent, 10 à 35 km/h annoncés. Rien ne doit s'afficher ni compter."""
+    adb("emu", "sensor", "set", "acceleration", "0:9.81:0")
+    time.sleep(4)
+    _, _, avant, total = compteur()
+    for tour in range(30):
+        position(48.6480 + random.uniform(-4, 4) / 111195, -2.0400 + random.uniform(-4, 4) / 73470, random.uniform(5, 19), bouge=False)
+        time.sleep(.8)
+        if tour % 6 == 5:
+            vitesse_lue, _, trajet, odo = compteur()
+            assert vitesse_lue in (0, None), "une vitesse inventée s'affiche"
+            assert (trajet, odo) == (avant, total), "une vitesse inventée a compté"
+    capture("55-interieur-vitesse-nulle")
+    position(48.6480, -2.0400)
+
+def carte_detachee():
+    """Un toucher qui tremble ne détache pas la carte ; un glissement, oui ; revenir dans l'application la rattache."""
+    for dx, dy in ((6, 0), (18, 9)):
+        adb("shell", "input", "swipe", "540", "900", str(540 + dx), str(900 + dy), "180")
+        time.sleep(1)
+        trouver(r"^Recentrer la carte$", essais=2)
+    for retour in ("appui", "application", "onglet"):
+        adb("shell", "input", "swipe", "540", "900", "760", "1020", "400")
+        trouver(r"^La carte ne te suit plus")
+        if retour == "appui":
+            capture("56-carte-detachee")
+            toucher(r"^La carte ne te suit plus")
+        elif retour == "application":
+            adb("shell", "input", "keyevent", "KEYCODE_HOME")
+            time.sleep(4)
+            adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
+            time.sleep(3)
+        else:
+            toucher(r"^Lune$")
+            toucher(r"^Vitesse$")
+        trouver(r"^Recentrer la carte$")
+    print("carte détachée puis rattachée : correct", flush=True)
+
+def durees_des_marees():
+    """Les durées affichées doivent être l'écart entre les heures affichées."""
+    textes = [n.get("text") or "" for n in elements()]
+    debut = next(i for i, t in enumerate(textes) if t in ("Marée haute", "Marée basse"))
+    suite = [t for t in textes[debut:] if re.fullmatch(r"\d\d:\d\d|\d+ h \d\d|[+−]\d+,\d\d m|(Descend|Monte) pendant|Marée (haute|basse)", t)]
+    print("marées du jour :", suite, flush=True)
+    minutes = lambda t: int(t[:2]) * 60 + int(t[3:])
+    heures = [minutes(t) for t in suite if re.fullmatch(r"\d\d:\d\d", t)]
+    durees = [int(t.split(" h ")[0]) * 60 + int(t.split(" h ")[1]) for t in suite if " h " in t]
+    assert len(heures) >= 3 and len(durees) >= len(heures) - 1, "durées absentes"
+    assert durees[:len(heures) - 1] == [b - a for a, b in zip(heures, heures[1:])], "durées incorrectes"
+    sens = [t for t in suite if "pendant" in t]
+    ecarts = [t for t in suite if re.match(r"[+−]", t)]
+    assert all((s == "Monte pendant") == (e[0] == "+") for s, e in zip(sens, ecarts)), "sens incorrect"
+
+def methode_de_hauteur():
+    """Le calcul choisi change l'horloge, pas les heures."""
+    lire = lambda: trouver(r"^Saint-Malo\. ").get("content-desc")
+    avant = lire()
+    toucher(r"^Réglages$")
+    toucher(r"^Calcul de la hauteur, Règle des douzièmes$", defiler=True)
+    toucher(r"^Calcul sinusoïdal$")
+    trouver(r"^Calcul de la hauteur, Calcul sinusoïdal$")
+    capture("57-calcul-hauteur")
+    trouver(r"par un calcul sinusoïdal\.$", defiler=True)
+    adb("shell", "input", "keyevent", "BACK")
+    apres = lire()
+    print("douzièmes :", avant, "| sinusoïde :", apres, flush=True)
+    hauteur = lambda t: float(re.search(r"≈ (-?\d+,\d)", t)[1].replace(",", "."))
+    assert abs(hauteur(avant) - hauteur(apres)) <= .5 and avant.split("MARÉE")[1:] == apres.split("MARÉE")[1:], "calcul de hauteur incorrect"
+    capture("58-horloge-sinusoide")
+
+def vitesse():
     """Lit la description du cadran de vitesse : (vitesse, unité, trajet, distance totale)."""
     texte = trouver(r"TRIP .*ODO", essais=20).get("content-desc")
     print("compteur :", texte, flush=True)
@@ -196,6 +281,8 @@ def vitesse():
         capture(f"49-arret-boussole-{angle}")
         carte_remplie(f"49-arret-boussole-{angle}")
     boussole(0)
+    fausse_vitesse()
+    carte_detachee()
     for _ in range(60):
         latitude += 7.305 * .669 / 111195
         longitude -= 7.305 * .743 / (111195 * .6607)
@@ -203,6 +290,7 @@ def vitesse():
         time.sleep(.9)
     capture("35-vitesse")
     carte_remplie("35-vitesse")
+    print("satellites :", [l.strip()[:120] for l in adb("shell", "dumpsys", "location").splitlines() if re.search(r"cn0", l, re.I)][:6], flush=True)
     assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
     noeuds, unite, trajet, total = compteur()
     assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
@@ -314,9 +402,9 @@ def vitesse():
     assert "NE" in trouver(r"TRIP .*ODO").get("content-desc"), "cap nord-est non reconnu"
 
     # Allure de port : cadran agrandi, orange puis rouge ; au large, cadran habituel ; puis retour.
+    route = naviguer((48.6500, -2.0500), 2.8, 4)
     for noeuds, echelle, nom in ((2.8, "0-10", "42-port-5-km-h"), (4.1, "0-10", "43-port-trop-vite"), (14.2, "0-80", "44-large"), (48.6, "0-120", "52-route-90"), (70.2, "0-160", "53-route-130"), (54, "0-120", None), (32.4, "0-80", None), (2.8, "0-10", None)):
-        position(48.6500, -2.0500, noeuds)
-        time.sleep(5)
+        route = naviguer(route, noeuds, 9)
         description = trouver(r"TRIP .*ODO").get("content-desc")
         print("cadran agrandi :", description, flush=True)
         assert description.endswith(echelle), "échelle du compteur incorrecte"
@@ -350,6 +438,7 @@ def vitesse():
     position(48.6500, -2.0500)
     toucher(r"^Horloge$")
     print("vitesse correcte", flush=True)
+    methode_de_hauteur()
 
 def onglets():
     """Parcourt les écrans par balayage, puis imprime le calendrier."""
@@ -357,6 +446,7 @@ def onglets():
     trouver(r"^Saint-Malo · Aujourd'hui$")
     trouver(r"^Marée haute$")
     capture("20-jour")
+    durees_des_marees()
     toucher(r"^Jour suivant$")
     trouver(r"^Lundi 28 décembre$" if time.gmtime()[1:3] == (12, 27) else r"^Saint-Malo$")
     balayer()
@@ -384,6 +474,9 @@ def onglets():
     trouver(r"^\d+ nd (N|NE|E|SE|S|SO|O|NO)$")
     trouver(r"^Vagues \(houle\)$")
     trouver(r"^\d,\d m$")
+    graphique = trouver(r"^Températures sur 24 heures : ").get("content-desc")
+    print(graphique, flush=True)
+    assert len(re.findall(r"\d\d:00 -?\d+°", graphique)) == 9, "graphique incomplet"
     capture("27-meteo")
     faire_defiler()
     capture("28-meteo-suite")

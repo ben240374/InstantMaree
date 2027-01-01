@@ -3,12 +3,12 @@
 La marée du moment, en un coup d'œil : une horloge des marées pour Android.
 
 - **En haut**, la prochaine marée haute ; **en bas**, la prochaine marée basse, avec leur heure et leur hauteur.
-- **La flèche** descend à droite et remonte à gauche ; elle porte le temps écoulé depuis la dernière marée et le temps restant avant la prochaine. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes.
+- **La flèche** descend à droite et remonte à gauche ; elle porte le temps écoulé depuis la dernière marée et le temps restant avant la prochaine. Entre deux marées, six parts égales portent chacune leur heure et une hauteur estimée par la règle des douzièmes ou, au choix, par un calcul sinusoïdal.
 - **Le niveau de la mer** monte et descend dans le cadran.
 - Coefficient de marée pour les ports français.
-- **Marées du jour**, avec la courbe de la journée, par simple balayage vers la gauche.
+- **Marées du jour**, avec la courbe de la journée, la durée et la différence de hauteur entre deux marées, par simple balayage vers la gauche.
 - **Calendrier à 30 jours**, imprimable sur une page A4 (ou en PDF).
-- **Météo** : temps, température, vent, rafales, vagues et houle, heure par heure sur trois jours. Vent en nœuds, km/h ou Beaufort.
+- **Météo** : temps, température, vent, rafales, vagues et houle, heure par heure sur trois jours, avec un graphique des températures et de la pluie sur 24 heures. Vent en nœuds, km/h ou Beaufort.
 - **Lune** : phase, éclairement, lever et coucher de la Lune et du Soleil au port, quatre prochaines phases, durée du jour et écart avec la veille, saint du jour (en français).
 - **Vitesse** : compteur GPS (nœuds, km/h ou mph) qui s'agrandit à basse vitesse, vitesse limite réglable, cap, trajet, distance totale et coordonnées, sur une carte marine (balises et bouées) ou terrestre, avec rose des vents, direction ou nord en haut (cap du GPS en marche, boussole du téléphone à l'arrêt), claire le jour et sombre la nuit. Le GPS ne fonctionne que sur cet écran, téléphone allumé.
 - Annonce des **nouvelles versions** publiées ici.

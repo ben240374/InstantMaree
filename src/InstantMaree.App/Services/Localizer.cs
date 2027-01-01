@@ -238,14 +238,36 @@ public static class Localizer
             "Francia: datos de marea de api-maree.fr (CC BY 4.0), calculados con las componentes armónicas de Ifremer / PREVIMER (CC BY) y ajustados a las observaciones REFMAR (Shom y socios, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM y doi.org/10.17183/REFMAR#PARTENAIRES. Alturas redondeadas.",
             "Francia: dati di marea forniti da api-maree.fr (CC BY 4.0), calcolati dalle componenti armoniche Ifremer / PREVIMER (CC BY) e adattati alle osservazioni REFMAR (Shom e partner, Licence Ouverte 2.0): doi.org/10.17183/REFMAR#RONIM e doi.org/10.17183/REFMAR#PARTENAIRES. Altezze arrotondate.",
         ],
-        ["Method"] =
+        ["HeightMethod"] = ["Calcul de la hauteur", "Height calculation", "Berechnung der Höhe", "Berekening van de hoogte", "Cálculo de la altura", "Calcolo dell'altezza"],
+        ["MethodTwelfths"] = ["Règle des douzièmes", "Rule of twelfths", "Zwölftelregel", "Twaalfdenregel", "Regla de los doceavos", "Regola dei dodicesimi"],
+        ["MethodSine"] = ["Calcul sinusoïdal", "Sine curve", "Sinuskurve", "Sinuskromme", "Curva sinusoidal", "Curva sinusoidale"],
+        ["MethodTwelfthsNote"] =
         [
-            "Entre deux marées, les hauteurs sont estimées par la règle des douzièmes.",
-            "Between two tides, heights are estimated with the rule of twelfths.",
-            "Zwischen zwei Gezeiten werden die Höhen mit der Zwölftelregel geschätzt.",
-            "Tussen twee getijden worden de hoogten geschat met de twaalfdenregel.",
-            "Entre dos mareas, las alturas se estiman con la regla de los doceavos.",
-            "Tra due maree, le altezze sono stimate con la regola dei dodicesimi.",
+            "Entre deux marées, l'horloge estime les hauteurs par la règle des douzièmes.",
+            "Between two tides, the clock estimates heights with the rule of twelfths.",
+            "Zwischen zwei Gezeiten schätzt die Uhr die Höhen mit der Zwölftelregel.",
+            "Tussen twee getijden schat de klok de hoogten met de twaalfdenregel.",
+            "Entre dos mareas, el reloj estima las alturas con la regla de los doceavos.",
+            "Tra due maree, l'orologio stima le altezze con la regola dei dodicesimi.",
+        ],
+        ["MethodSineNote"] =
+        [
+            "Entre deux marées, l'horloge estime les hauteurs par un calcul sinusoïdal.",
+            "Between two tides, the clock estimates heights with a sine curve.",
+            "Zwischen zwei Gezeiten schätzt die Uhr die Höhen mit einer Sinuskurve.",
+            "Tussen twee getijden schat de klok de hoogten met een sinuskromme.",
+            "Entre dos mareas, el reloj estima las alturas con una curva sinusoidal.",
+            "Tra due maree, l'orologio stima le altezze con una curva sinusoidale.",
+        ],
+
+        ["FallsFor"] = ["Descend pendant", "Falls for", "Fällt in", "Daalt gedurende", "Baja durante", "Scende per"],
+        ["RisesFor"] = ["Monte pendant", "Rises for", "Steigt in", "Stijgt gedurende", "Sube durante", "Sale per"],
+        ["NowShort"] = ["Maint.", "Now", "Jetzt", "Nu", "Ahora", "Ora"],
+        ["TemperatureChart"] = ["Températures sur 24 heures", "Temperatures over 24 hours", "Temperaturen über 24 Stunden", "Temperaturen over 24 uur", "Temperaturas en 24 horas", "Temperature nelle 24 ore"],
+        ["MapDetached"] =
+        [
+            "La carte ne te suit plus : recentrer", "The map no longer follows you: recentre", "Die Karte folgt dir nicht mehr: zentrieren",
+            "De kaart volgt je niet meer: centreren", "El mapa ya no te sigue: centrar", "La mappa non ti segue più: centra",
         ],
     };
 

@@ -57,6 +57,9 @@ public partial class SettingsPage : ContentPage
         SpeedMaps.SelectedIndex = _settings.Seamarks ? 0 : 1;
         MapTops.ItemsSource = new List<string> { Localizer.Get("TopNorth"), Localizer.Get("TopHeading") };
         MapTops.SelectedIndex = _settings.HeadingUp ? 1 : 0;
+        HeightMethods.ItemsSource = Enum.GetValues<HeightMethod>().Select(method => Localizer.Get("Method" + method)).ToList();
+        HeightMethods.SelectedIndex = (int)_settings.HeightMethod;
+        ShowMethodNote();
         _fillingUnits = false;
     }
 
@@ -170,6 +173,17 @@ public partial class SettingsPage : ContentPage
             ShowLimit();
         }
     }
+
+    private void OnHeightMethod(object? sender, EventArgs e)
+    {
+        if (!_fillingUnits && HeightMethods.SelectedIndex >= 0)
+        {
+            _settings.HeightMethod = (HeightMethod)HeightMethods.SelectedIndex;
+            ShowMethodNote();
+        }
+    }
+
+    private void ShowMethodNote() => MethodNote.Text = Localizer.Get("Method" + _settings.HeightMethod + "Note");
 
     private void OnMapTop(object? sender, EventArgs e)
     {

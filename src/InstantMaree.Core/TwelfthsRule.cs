@@ -19,8 +19,4 @@ public static class TwelfthsRule
         var inside = position - part;
         return (Cumulated[part] + inside * (Cumulated[part + 1] - Cumulated[part])) / 12.0;
     }
-
-    /// <summary>Hauteur estimée entre deux marées.</summary>
-    public static double Height(TideEvent from, TideEvent to, double progress) =>
-        from.Height + (to.Height - from.Height) * RangeFraction(progress);
 }

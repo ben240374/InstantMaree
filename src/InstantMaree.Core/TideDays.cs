@@ -68,7 +68,7 @@ public static class TideDays
             if (a.Time <= time && time <= b.Time)
             {
                 return a.IsHigh != b.IsHigh && b.Time - a.Time < TimeSpan.FromHours(12)
-                    ? a.Height + (b.Height - a.Height) * (1 - Math.Cos(Math.PI * ((time - a.Time) / (b.Time - a.Time)))) / 2
+                    ? TideHeights.Between(a, b, (time - a.Time) / (b.Time - a.Time), HeightMethod.Sine)
                     : null;
             }
         }

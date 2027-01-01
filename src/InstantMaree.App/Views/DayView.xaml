@@ -4,7 +4,7 @@
                xmlns:views="clr-namespace:InstantMaree.App.Views"
                x:Class="InstantMaree.App.Views.DayView">
     <ScrollView>
-        <VerticalStackLayout Spacing="10" Padding="12,10" MaximumWidthRequest="820">
+        <VerticalStackLayout Spacing="8" Padding="12,8" MaximumWidthRequest="820">
 
             <Grid ColumnDefinitions="48,*,48" ColumnSpacing="8">
                 <Button x:Name="Previous" Text="‹" FontSize="22" Padding="0" Style="{StaticResource SecondaryButton}"
@@ -26,10 +26,11 @@
 
             <Label x:Name="Empty" Text="{DynamicResource L_NoTides}" HorizontalTextAlignment="Center" Margin="0,30" IsVisible="False" />
 
-            <VerticalStackLayout x:Name="Rows" Spacing="8">
+            <VerticalStackLayout x:Name="Rows" Spacing="0">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="views:DayRow">
-                        <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="0">
+                        <Border Style="{StaticResource Card}" Padding="14,5">
                             <Grid ColumnDefinitions="30,*,Auto" RowDefinitions="Auto,Auto">
                                 <Label Grid.RowSpan="2" Text="{Binding Arrow}" TextColor="{Binding Color}" FontSize="17" VerticalOptions="Center" />
                                 <Label Grid.Column="1" Text="{Binding Name}" FontFamily="SemiBold" FontSize="16" />
@@ -37,6 +38,15 @@
                                 <Label Grid.Column="2" Grid.RowSpan="2" Text="{Binding Hour}" TextColor="{Binding Color}" FontFamily="Bold" FontSize="24" VerticalOptions="Center" />
                             </Grid>
                         </Border>
+
+                        <!-- Ce qui sépare cette marée de la suivante. -->
+                        <Grid ColumnDefinitions="30,Auto,*,Auto" ColumnSpacing="0" Padding="14,0" MinimumHeightRequest="24" IsVisible="{Binding HasFlow}">
+                            <Label Text="{Binding FlowArrow}" TextColor="{Binding FlowColor}" FontSize="14" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding FlowText}" TextColor="{Binding FlowColor}" FontSize="13" VerticalOptions="Center" />
+                            <Label Grid.Column="2" Text="{Binding FlowDuration}" FontFamily="Bold" FontSize="13" Margin="5,0,0,0" VerticalOptions="Center" />
+                            <Label Grid.Column="3" Text="{Binding FlowRange}" TextColor="{Binding FlowColor}" FontSize="13" VerticalOptions="Center" />
+                        </Grid>
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>

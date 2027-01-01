@@ -8,6 +8,7 @@ public sealed class AppSettings
     private const string PortKey = "port";
     private const string FavoritesKey = "favorites";
     private const string WindUnitKey = "wind_unit";
+    private const string HeightMethodKey = "height_method";
     private const string SpeedUnitKey = "speed_unit";
     private const string DialLevelKey = "speed_dial_level";
     private const string SpeedLimitKey = "speed_limit";
@@ -34,6 +35,13 @@ public sealed class AppSettings
     {
         get => Enum.TryParse<SpeedUnit>(Preferences.Default.Get(SpeedUnitKey, ""), out var unit) && Enum.IsDefined(unit) ? unit : SpeedUnit.Knots;
         set => Preferences.Default.Set(SpeedUnitKey, value.ToString());
+    }
+
+    /// <summary>Calcul de la hauteur sur l'horloge.</summary>
+    public HeightMethod HeightMethod
+    {
+        get => Enum.TryParse<HeightMethod>(Preferences.Default.Get(HeightMethodKey, ""), out var method) && Enum.IsDefined(method) ? method : HeightMethod.Twelfths;
+        set => Preferences.Default.Set(HeightMethodKey, value.ToString());
     }
 
     /// <summary>Cran sous lequel le compteur s'agrandit ; voir <see cref="SpeedDial.Limit"/>.</summary>

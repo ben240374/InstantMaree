@@ -44,7 +44,16 @@ marine(false);
 const trace = L.polyline([], { color: '#F7A824', weight: 4, opacity: .9, dashArray: '1 8', interactive: false }).addTo(carte);
 let troncons = [], ici = null, suivre = true, cercle = null, repere = null;
 let place = { x: innerWidth / 2, y: innerHeight / 2, rayon: 100 }, noms = [], marche = false, vue = 0, angle = 0, cap = null, connu = false;
-carte.on('dragstart', () => { suivre = false; });
+/* En dessous de cette distance, un toucher qui tremble n'est pas un glissement. */
+const ecartMini = 12;
+carte.dragging._draggable.options.clickTolerance = ecartMini;
+carte.on('dragstart', () => suivi(false));
+/* L'application colore son bouton quand la carte ne suit plus. */
+function suivi(oui) {
+  if (oui === suivre) return;
+  suivre = oui;
+  location.href = 'suivi:' + (oui ? 1 : 0);
+}
 carte.on('zoomend', () => { if (suivre) centrer(false); });
 
 /* Le bateau se place au milieu de la rose, dans la partie que le compteur ne cache pas. */
@@ -191,7 +200,9 @@ function diriger(angle, duree) {
   connu = true;
   tourner(suite ? duree : 0);
 }
-function recentrer() { suivre = true; centrer(true); }
+function recentrer() { suivi(true); if (marche && connu) diriger(cap === null ? vue : cap, 200); centrer(true); }
+/* Retour dans l'application : un doigt levé ailleurs n'a pas été vu, et la carte suit de nouveau. */
+function reprendre() { doigts.clear(); recentrer(); }
 
 /* Carte tournée : Leaflet ne connaît pas l'angle, le glissement est donc traduit ici. */
 const doigts = new Map();
@@ -201,10 +212,11 @@ addEventListener('pointermove', e => {
   const avant = doigts.get(e.pointerId);
   if (!avant) return;
   const dx = e.clientX - avant[0], dy = e.clientY - avant[1];
+  // Tant que la carte suit, l'écart se mesure depuis le premier contact.
+  if (suivre && marche && doigts.size < 2 && Math.hypot(dx, dy) < ecartMini) return;
   doigts.set(e.pointerId, [e.clientX, e.clientY]);
   if (!marche || doigts.size > 1) return;
-  if (suivre && Math.hypot(dx, dy) < 2) return;
-  suivre = false;
+  suivi(false);
   const a = vue * Math.PI / 180;
   // Leaflet ne déplace que de pixels entiers : la fraction est reportée au mouvement suivant.
   const voulu = [reste[0] - dx * Math.cos(a) + dy * Math.sin(a), reste[1] - dx * Math.sin(a) - dy * Math.cos(a)];

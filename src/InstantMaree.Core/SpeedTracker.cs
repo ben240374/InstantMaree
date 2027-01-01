@@ -11,8 +11,11 @@ public enum SpeedUnit
 /// <param name="Accuracy">Rayon d'incertitude en mètres.</param>
 /// <param name="Speed">Vitesse sur le fond, en mètres par seconde.</param>
 /// <param name="Course">Direction suivie, en degrés depuis le nord.</param>
+/// <param name="SpeedAccuracy">Marge d'erreur de la vitesse, en mètres par seconde.</param>
+/// <param name="IsDoubtful">Téléphone posé ou satellites mal reçus : la vitesse annoncée demande plus de preuves.</param>
 public sealed record GpsFix(
-    DateTimeOffset Time, double Latitude, double Longitude, double? Accuracy = null, double? Speed = null, double? Course = null);
+    DateTimeOffset Time, double Latitude, double Longitude, double? Accuracy = null, double? Speed = null, double? Course = null,
+    double? SpeedAccuracy = null, bool IsDoubtful = false);
 
 /// <summary>Ce qu'une position a changé dans le tracé du trajet.</summary>
 public enum TrackChange
@@ -28,6 +31,8 @@ public enum TrackChange
 /// <summary>
 /// Vitesse, trajet et distance totale à partir des positions du GPS. Rien n'est compté
 /// quand les positions s'interrompent : écran éteint, autre application ou signal perdu.
+/// À l'intérieur, un GPS annonce souvent une vitesse qui n'existe pas : elle n'est retenue que si
+/// les positions ont avancé d'autant, à peu près droit et dans la direction annoncée.
 /// </summary>
 public sealed class SpeedTracker(double trip = 0, double odometer = 0, double maximum = 0)
 {
@@ -46,12 +51,24 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     private const int SteadyFixes = 4;
     private const int MostPoints = 3000;
 
+    /// <summary>Durée sur laquelle une vitesse se vérifie ; bien plus longue en cas de doute.</summary>
+    private const double ProofSeconds = 2.5;
+    private const double DoubtfulProofSeconds = 7;
+    private const int ProofFixes = 4;
+
+    /// <summary>En route, quelques positions de travers ne suffisent pas pour conclure à l'arrêt.</summary>
+    private const int MostFailures = 3;
+
     private static readonly TimeSpan MostGap = TimeSpan.FromSeconds(20);
 
     private readonly List<List<(double Latitude, double Longitude)>> _track = [];
     private GpsFix? _anchor;
     private GpsFix? _previous;
     private readonly List<GpsFix> _recent = [];
+    private readonly List<GpsFix> _proof = [];
+    private DateTimeOffset _countedAt = DateTimeOffset.MinValue;
+    private bool _moving;
+    private int _failures;
     private int _points;
 
     /// <summary>Dernière position retenue.</summary>
@@ -103,6 +120,11 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
         var speed = fix.Speed ?? (!follows ? null : moved < (fix.Accuracy ?? LeastStep) / 2 ? 0 : moved / elapsed.TotalSeconds);
         Speed = speed is null ? null : speed < LeastSpeed ? 0 : speed;
 
+        if (!IsProven(fix, follows))
+        {
+            Speed = 0;
+        }
+
         // Zéro tout rond est ce que donnent des appareils qui ne connaissent pas la direction.
         Course = Speed is not > 0 ? null
             : fix.Course is > 0 and var given ? given
@@ -136,6 +158,7 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
         Trip += step;
         Odometer += step;
         _anchor = fix;
+        _countedAt = fix.Time;
         _track[^1].Add((fix.Latitude, fix.Longitude));
 
         if (++_points <= MostPoints)
@@ -152,7 +175,105 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     {
         _anchor = _previous = null;
         _recent.Clear();
+        _proof.Clear();
+        _moving = false;
         Speed = Course = null;
+    }
+
+    /// <summary>Faux si la vitesse annoncée n'est pas confirmée par le chemin parcouru.</summary>
+    private bool IsProven(GpsFix fix, bool follows)
+    {
+        if (!follows)
+        {
+            _proof.Clear();
+            _moving = false;
+        }
+
+        _proof.Add(fix with { Speed = Speed });
+
+        if (_proof.Count > 20)
+        {
+            _proof.RemoveAt(0);
+        }
+
+        if (Speed is not > 0)
+        {
+            _moving = false;
+            return true;
+        }
+
+        // Une vitesse déduite des positions est déjà, par nature, le chemin parcouru.
+        if (fix.Speed is null && !fix.IsDoubtful)
+        {
+            return true;
+        }
+
+        if (Proof(fix, IsDoubtful(fix)) is { } start)
+        {
+            if (!_moving)
+            {
+                // Le chemin fait pendant la vérification compte, mais jamais deux fois.
+                _anchor = _proof.Skip(start).First(old => old.Time >= _countedAt || old == _proof[^1]);
+            }
+
+            _moving = true;
+            _failures = 0;
+        }
+        else if (_moving && ++_failures >= MostFailures)
+        {
+            _moving = false;
+        }
+
+        return _moving;
+    }
+
+    private static bool IsDoubtful(GpsFix fix) =>
+        fix.IsDoubtful || fix.SpeedAccuracy > Math.Max(0.8, 0.3 * (fix.Speed ?? 0));
+
+    /// <summary>Rang de la position à partir de laquelle le déplacement confirme la vitesse, ou null.</summary>
+    private int? Proof(GpsFix fix, bool doubtful)
+    {
+        var last = _proof.Count - 1;
+        var start = last;
+        var seconds = doubtful ? DoubtfulProofSeconds : ProofSeconds;
+
+        while (start > 0 && (last - start + 1 < ProofFixes || (fix.Time - _proof[start].Time).TotalSeconds < seconds))
+        {
+            start--;
+        }
+
+        if (last - start + 1 < ProofFixes || (fix.Time - _proof[start].Time).TotalSeconds < seconds || fix.Speed < fix.SpeedAccuracy)
+        {
+            return null;
+        }
+
+        var (announced, path) = (0.0, 0.0);
+        var (slowest, fastest) = (double.MaxValue, 0.0);
+
+        for (var i = start; i <= last; i++)
+        {
+            var speed = _proof[i].Speed ?? 0;
+            (slowest, fastest) = (Math.Min(slowest, speed), Math.Max(fastest, speed));
+
+            if (i > start)
+            {
+                announced += (speed + (_proof[i - 1].Speed ?? 0)) / 2 * (_proof[i].Time - _proof[i - 1].Time).TotalSeconds;
+                path += Distance(_proof[i - 1], _proof[i]);
+            }
+        }
+
+        var straight = Distance(_proof[start], fix);
+        var aside = fix.Course is > 0 and var course && straight > 2
+            ? Math.Abs(Math.IEEERemainder(Bearing(_proof[start], fix) - course, 360))
+            : 0;
+
+        // Un demi-mètre de tolérance : à un nœud, le flottement du GPS compte autant que le chemin.
+        var proven = doubtful
+            ? straight + 0.5 >= 0.75 * announced && straight - 0.5 <= 1.35 * announced && aside <= 40
+                && straight >= (_moving ? 0.7 : 0.9) * path && (_moving || slowest >= fastest / 2)
+            : straight + 0.5 >= 0.7 * announced && straight + 0.5 >= 0.7 * path && aside <= 60 && (_moving || slowest > 0);
+
+        return proven ? start : null;
     }
 
     /// <summary>
@@ -162,12 +283,14 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     /// </summary>
     private void UpdateMaximum(GpsFix fix, bool follows)
     {
-        if (!follows || fix.Speed is null || fix.Accuracy > GoodAccuracy)
+        var usable = _moving && !IsDoubtful(fix) && fix.Speed is not null && !(fix.Accuracy > GoodAccuracy);
+
+        if (!follows || !usable)
         {
             _recent.Clear();
         }
 
-        if (fix.Speed is null || fix.Accuracy > GoodAccuracy)
+        if (!usable)
         {
             return;
         }
