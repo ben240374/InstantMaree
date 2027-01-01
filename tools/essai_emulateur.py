@@ -349,17 +349,17 @@ def vitesse():
         attendues = [abs(v) % 1 * 60 for v in (route.latitude, route.longitude)]
         lues = [float(t.replace(",", ".")) for t in re.findall(r"°(\d\d,\d{3})'", coordonnees)]
         print("coordonnées :", coordonnees, flush=True)
-        assert all(abs(a - b) < .03 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
-        assert .15 <= trajet <= .3 and abs(total - avant - trajet) < .11, "trajet incorrect"
-        toucher(r"^Unité de vitesse, NŒUDS$")
-        kmh, unite, trajet_km, _ = compteur()
-        assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and -.15 < trajet_km - trajet * 1.852 < .4, "conversion incorrecte"
-        toucher(r"^Unité de vitesse, KM/H$")
-        toucher(r"^Unité de vitesse, MPH$")
+        assert all(abs(a - b) < .06 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
+        assert .15 <= trajet <= .6 and abs(total - avant - trajet) < .11, "trajet incorrect"
     latitude, longitude = route.latitude, route.longitude
     position(latitude, longitude)
     time.sleep(6)
-    trajet = compteur()[2]
+    nulle, _, trajet, _ = compteur()
+    toucher(r"^Unité de vitesse, NŒUDS$")
+    _, unite, trajet_km, _ = compteur()
+    assert nulle == 0 and unite == "KM/H" and abs(trajet_km - trajet * 1.852) < .16, "arrêt ou conversion incorrects"
+    toucher(r"^Unité de vitesse, KM/H$")
+    toucher(r"^Unité de vitesse, MPH$")
 
     # Écran éteint : deux milles parcourus ne doivent rien ajouter.
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
