@@ -8,6 +8,7 @@ public enum SpeedUnit
 }
 
 /// <summary>Une position reçue du GPS.</summary>
+/// <param name="Time">Sert à mesurer des durées : une horloge régulière, pas forcément à l'heure.</param>
 /// <param name="Accuracy">Rayon d'incertitude en mètres.</param>
 /// <param name="Speed">Vitesse sur le fond, en mètres par seconde.</param>
 /// <param name="Course">Direction suivie, en degrés depuis le nord.</param>
@@ -59,6 +60,8 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     /// <summary>En route, quelques positions de travers ne suffisent pas pour conclure à l'arrêt.</summary>
     private const int MostFailures = 3;
 
+    private static readonly TimeSpan MostLate = TimeSpan.FromSeconds(5);
+
     private static readonly TimeSpan MostGap = TimeSpan.FromSeconds(20);
 
     private readonly List<List<(double Latitude, double Longitude)>> _track = [];
@@ -95,7 +98,14 @@ public sealed class SpeedTracker(double trip = 0, double odometer = 0, double ma
     {
         if (Last is not null && fix.Time <= Last.Time)
         {
-            return TrackChange.None;
+            if (Last.Time - fix.Time < MostLate)
+            {
+                return TrackChange.None;
+            }
+
+            // Bien trop ancienne pour être un simple désordre : l'horloge a reculé, tout repart d'ici.
+            Interrupt();
+            _countedAt = DateTimeOffset.MinValue;
         }
 
         if (fix.Accuracy > UsableAccuracy)

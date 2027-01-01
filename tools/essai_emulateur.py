@@ -171,6 +171,35 @@ def fausse_vitesse():
     capture("55-interieur-vitesse-nulle")
     position(48.6480, -2.0400)
 
+def diagnostic(pourquoi):
+    """Tout ce qu'Android sait des positions envoyées à l'application, puis l'échec."""
+    print("écran :", [n.get("text") or n.get("content-desc") for n in elements() if n.get("text") or n.get("content-desc")], flush=True)
+    etat = adb("shell", "dumpsys", "location").splitlines()
+    print("\n".join(l[:220] for l in etat if PAQUET in l or "last location" in l)[-6000:], flush=True)
+    capture("98-diagnostic")
+    raise AssertionError(pourquoi)
+
+def reprises():
+    """Quitter l'onglet ou l'application, puis revenir : la vitesse doit toujours réapparaître."""
+    with EnRoute((48.6480, -2.0400), 14.2, 312):
+        for tour in range(8):
+            if tour % 2:
+                adb("shell", "input", "keyevent", "KEYCODE_HOME")
+                time.sleep(random.uniform(.3, 4))
+                adb("shell", "monkey", "-p", PAQUET, "-c", "android.intent.category.LAUNCHER", "1")
+            else:
+                toucher(r"^Lune$")
+                toucher(r"^Vitesse$")
+            for _ in range(10):
+                lue = compteur()[0]
+                if lue and 13 < lue < 15.5:
+                    break
+                time.sleep(1)
+            else:
+                diagnostic(f"vitesse absente après la reprise {tour}")
+    position(48.6480, -2.0400)
+    print("reprises correctes", flush=True)
+
 def carte_detachee():
     """Un toucher qui tremble ne détache pas la carte ; un glissement, oui ; revenir dans l'application la rattache."""
     for dx, dy in ((6, 0), (18, 9)):
@@ -301,6 +330,10 @@ def vitesse():
     boussole(0)
     fausse_vitesse()
     carte_detachee()
+    reprises()
+    toucher(r"^Remettre le trajet à zéro$")
+    toucher(r"^Effacer$")
+    avant = compteur()[3]
     with EnRoute((latitude, longitude), 14.2, 312) as route:
         time.sleep(42)
         capture("35-vitesse")
@@ -308,7 +341,8 @@ def vitesse():
         print("satellites :", [l.strip()[:120] for l in adb("shell", "dumpsys", "location").splitlines() if re.search(r"cn0", l, re.I)][:6], flush=True)
         assert ecoutes(), "aucune demande de position alors que le compteur est affiché"
         noeuds, unite, trajet, total = compteur()
-        assert unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15, "vitesse incorrecte"
+        if not (unite == "NŒUDS" and noeuds and 13.5 < noeuds < 15):
+            diagnostic("vitesse incorrecte")
         description = trouver(r"TRIP .*ODO").get("content-desc")
         assert re.search(r"max 1[34],", description) and re.search(r"cap 31\d° NO", description), "maximum ou cap incorrect"
         coordonnees = trouver(r"^48°\d\d,\d{3}' N   2°\d\d,\d{3}' W$").get("text")
@@ -316,7 +350,7 @@ def vitesse():
         lues = [float(t.replace(",", ".")) for t in re.findall(r"°(\d\d,\d{3})'", coordonnees)]
         print("coordonnées :", coordonnees, flush=True)
         assert all(abs(a - b) < .03 for a, b in zip(attendues, lues)), "coordonnées incorrectes"
-        assert .15 <= trajet <= .3 and total == trajet, "trajet incorrect"
+        assert .15 <= trajet <= .3 and abs(total - avant - trajet) < .11, "trajet incorrect"
         toucher(r"^Unité de vitesse, NŒUDS$")
         kmh, unite, trajet_km, _ = compteur()
         assert unite == "KM/H" and abs(kmh - noeuds * 1.852) < 1 and -.15 < trajet_km - trajet * 1.852 < .4, "conversion incorrecte"

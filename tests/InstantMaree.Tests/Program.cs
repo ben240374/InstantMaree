@@ -586,6 +586,20 @@ await Test("Compteur : en mer, la vitesse s'affiche vite et ne s'éteint pas", (
     }
 });
 
+await Test("Compteur : une horloge de GPS qui saute puis revient ne bloque rien", () =>
+{
+    var tracker = new SpeedTracker();
+    tracker.Add(Fix(3600, 0, 0, 0));
+
+    for (var t = 0; t < 20; t++)
+    {
+        tracker.Add(Fix(t, 7 * t, 0, 7));
+    }
+
+    Near(7, tracker.Speed!.Value, 0.001);
+    Near(133, tracker.Trip, 8);
+});
+
 await Test("Compteur : départ, demi-tour et arrêt", () =>
 {
     var tracker = new SpeedTracker();

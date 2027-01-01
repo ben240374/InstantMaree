@@ -57,7 +57,8 @@ public sealed class GpsReceiver : Java.Lang.Object, ILocationListener
     }
 
     public void OnLocationChanged(AndroidLocation location) => Received?.Invoke(new GpsFix(
-        DateTimeOffset.FromUnixTimeMilliseconds(location.Time),
+        // L'heure des satellites peut faire un saut ; le temps écoulé depuis le démarrage, jamais.
+        DateTimeOffset.UnixEpoch.AddTicks(location.ElapsedRealtimeNanos / 100),
         location.Latitude,
         location.Longitude,
         location.HasAccuracy ? location.Accuracy : null,
